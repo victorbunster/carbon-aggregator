@@ -11,7 +11,7 @@
     --text: #1d1d1b; --muted: #66665f; --accent: #1f6f5c; --accent-soft: #e1f0eb;
     --warn: #8a5a00; --warn-soft: #fbf1dc; --danger: #a63a2b;
     --bar: #8fb8ab; --bar-neg: #6f9fd0;
-    --epd: #1f6f5c; --pcf: #2b7a8c; --nabers: #3b5fa0; --auslci: #6b4fa0; --ecoinvent: #8a6a3b;
+    --epd: #1f6f5c; --pcf: #2b7a8c; --nabers: #3b5fa0; --auslci: #6b4fa0; --custom: #8a6a3b;
     --radius: 10px; --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   }
   @media (prefers-color-scheme: dark) {
@@ -20,7 +20,7 @@
       --text: #ececE8; --muted: #a3a39b; --accent: #6cc4a8; --accent-soft: #1e3a32;
       --warn: #e5b45a; --warn-soft: #3a2f18; --danger: #e8806f;
       --bar: #4f8a78; --bar-neg: #4f7db0;
-      --epd: #6cc4a8; --pcf: #6cbccc; --nabers: #8aa8e0; --auslci: #b49be0; --ecoinvent: #d6b27a;
+      --epd: #6cc4a8; --pcf: #6cbccc; --nabers: #8aa8e0; --auslci: #b49be0; --custom: #d6b27a;
     }
   }
   * { box-sizing: border-box; }
@@ -79,7 +79,7 @@
   @media (prefers-color-scheme: dark) { .badge.src { color: #121311; } }
   .src-EPD { background: var(--epd); } .src-PCF { background: var(--pcf); }
   .src-NABERS { background: var(--nabers); } .src-AUSLCI { background: var(--auslci); }
-  .src-ECOINVENT { background: var(--ecoinvent); }
+  .src-CUSTOM { background: var(--custom); }
   .facts { font-size: 13px; color: var(--muted); display: grid; grid-template-columns: auto 1fr; gap: 0 10px; }
   .facts dt { white-space: nowrap; } .facts dd { margin: 0; color: var(--text); overflow-wrap: anywhere; }
   .verdict { font-size: 13px; text-align: right; }
@@ -147,7 +147,7 @@
       <label class="check"><input type="checkbox" id="f-expired"> Include expired documents</label>
       <label class="check"><input type="checkbox" id="f-averages"> Rank industry averages above single products</label>
     </div>
-    <div class="order">Among eligible records, the registry picks: <b>Australian data first</b> → <span id="order-avg" hidden><b>averages before products</b> → </span><b>source priority</b> (EPD › PCF › NABERS › AusLCI › ecoinvent) → <b>most recently published</b>.</div>
+    <div class="order">Among eligible records, the registry picks: <b>Australian data first</b> → <span id="order-avg" hidden><b>averages before products</b> → </span><b>source priority</b> (EPD › PCF › NABERS › AusLCI › custom) → <b>most recently published</b>.</div>
     <details><summary>Show the SQL behind this rule</summary><pre id="rule-sql"></pre></details>
   </section>
 
@@ -326,7 +326,7 @@ async function renderExplore() {
       ? `<span class="pill sel">Selected by rule</span>`
       : eligible ? `<span class="pill elig">Eligible, ranked #${r.rank}</span>`
                  : `<span class="pill excl">Not eligible</span><div class="why">${esc(exclusionReason(r, ru))}</div>`;
-    const valid = r.valid_until == null ? "no expiry (database release)"
+    const valid = r.valid_until == null ? "no stated expiry"
       : `${fmtDate(r.valid_until)}${r.is_within_validity ? "" : ' <span class="expired">expired</span>'}`;
     return `<article class="card coef${selected ? " selected" : ""}${eligible ? "" : " excluded"}">
       <div>

@@ -22,7 +22,7 @@ BEGIN;
 
 -- Kinds of source, with the registry's preference order (1 = most preferred).
 CREATE TABLE source_type (
-    code           text PRIMARY KEY,            -- 'EPD', 'PCF', 'NABERS', 'AUSLCI', 'ECOINVENT'
+    code           text PRIMARY KEY,            -- 'EPD', 'PCF', 'NABERS', 'AUSLCI', 'CUSTOM'
     name           text NOT NULL,
     priority_rank  smallint NOT NULL UNIQUE CHECK (priority_rank > 0),
     description    text
@@ -108,7 +108,7 @@ CREATE TABLE product (
 -- A publisher or channel: an EPD programme operator, an LCI database,
 -- NABERS, or a manufacturer publishing PCFs.
 CREATE TABLE data_source (
-    id                      text PRIMARY KEY,   -- 'epd-australasia', 'auslci', 'ecoinvent'
+    id                      text PRIMARY KEY,   -- 'epd-australasia', 'auslci', 'custom'
     source_type             text NOT NULL REFERENCES source_type (code),
     name                    text NOT NULL,
     publisher               text NOT NULL,

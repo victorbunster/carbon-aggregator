@@ -7,7 +7,7 @@ INSERT INTO source_type (code, name, priority_rank, description) VALUES
     ('PCF', 'Product Carbon Footprint', 2, 'Product carbon footprint to ISO 14067 or the GHG Protocol Product Standard; verification varies.'),
     ('NABERS', 'NABERS embodied emissions data', 3, 'Australian material emission factors published by NABERS for embodied emissions assessment.'),
     ('AUSLCI', 'AusLCI', 4, 'Australian national life cycle inventory database, maintained by ALCAS.'),
-    ('ECOINVENT', 'ecoinvent', 5, 'International LCI database. Fallback only, where no Australian data exists.');
+    ('CUSTOM', 'Custom fallback data', 5, 'Values curated by the registry maintainers where no EPD, PCF, NABERS or AusLCI value exists, e.g. from published literature. Fallback only; each value must record its basis.');
 
 INSERT INTO geography (code, name, parent_code, is_australian) VALUES
     ('GLO', 'Global', NULL, false),

@@ -97,7 +97,7 @@ ORDER BY material_id, source_priority;
 
 ## Sample data
 
-The sample dataset has 15 materials and 20 coefficients, drawn from all five source types: 9 EPD, 2 PCF, 3 NABERS, 4 AusLCI and 2 ecoinvent. The materials include concrete, cement, steel, aluminium, masonry, plasterboard, glass, insulation, timber and asphalt.
+The sample dataset has 15 materials and 20 coefficients, drawn from all five source types: 9 EPD, 2 PCF, 3 NABERS, 4 AusLCI and 2 custom. The materials include concrete, cement, steel, aluminium, masonry, plasterboard, glass, insulation, timber and asphalt.
 
 > ⚠️ **The sample data is illustrative only.** Manufacturers, products, EPD numbers, record identifiers and document URLs are **fictional**. GWP values only indicate typical Australian magnitudes. AusLCI and NABERS release versions are placeholders. **Do not use the sample data for design, procurement or reporting.**
 
@@ -105,7 +105,7 @@ The sample dataset has 15 materials and 20 coefficients, drawn from all five sou
 
 These are the main ones. The full list is in [docs/data-model.md §9](docs/data-model.md#9-limitations-and-risks).
 
-- **Licensing.** ecoinvent restricts redistributing its data and results. AusLCI, NABERS and individual EPD owners set their own terms. Each data source records a `redistribution` flag, but every source's terms need legal review before any data is published.
+- **Licensing.** AusLCI, NABERS and individual EPD and PCF owners set their own terms. Custom fallback values keep the terms of whatever they were derived from. Each data source records a `redistribution` flag, but every source's terms need legal review before any data is published.
 - **Indicators are not interchangeable.** EN 15804+A1 `GWP`, EN 15804+A2 `GWP-total` and ISO 14067 / LCI `GWP-GHG` treat biogenic carbon differently. The registry labels each value and does not convert between them.
 - **The taxonomy is a starting point.** The material classification is a seed list. Mappings to Uniclass, NATSPEC and IFC are planned.
 
@@ -134,4 +134,4 @@ The project uses two licences:
 
 Copyright © 2026 Victor Bunster.
 
-These licences cover only this project's own work. Data taken from third-party sources (EPDs, PCFs, NABERS, AusLCI, ecoinvent) stays under the terms of its original publisher, which may restrict redistribution.
+These licences cover only this project's own work. Data taken from third-party sources (EPDs, PCFs, NABERS, AusLCI, and anything cited by custom fallback values) stays under the terms of its original publisher, which may restrict redistribution.

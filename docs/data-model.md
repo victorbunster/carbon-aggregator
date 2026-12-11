@@ -68,11 +68,11 @@ The tables fall into three groups:
 | 2 | `PCF` | Product carbon footprint (ISO 14067) |
 | 3 | `NABERS` | NABERS embodied emissions material data |
 | 4 | `AUSLCI` | AusLCI national LCI database |
-| 5 | `ECOINVENT` | ecoinvent. International fallback only |
+| 5 | `CUSTOM` | Custom fallback data curated by the registry, for example from published literature. Fallback only |
 
-**`data_source`**: a publisher or channel, such as EPD Australasia (a programme operator), AusLCI, ecoinvent, NABERS, or a manufacturer that publishes PCFs. It records the licence and whether redistribution is `allowed`, `restricted` or `unknown`. An open registry needs this field: see §8.
+**`data_source`**: a publisher or channel, such as EPD Australasia (a programme operator), AusLCI, NABERS, a manufacturer that publishes PCFs, or the registry's own custom fallback data. It records the licence and whether redistribution is `allowed`, `restricted` or `unknown`. An open registry needs this field: see §8.
 
-**`source_document`**: one versioned publication, such as an EPD, a PCF report, or a single release of NABERS, AusLCI or ecoinvent. It holds the source identifier (`external_id`, for example an EPD registration number), the dataset version (`version`), `publication_date`, the validity period (`valid_from`, `valid_until`), the original `url`, the standard and PCR, and whether it was third-party verified. The natural key is `(data_source_id, external_id, version)`. A new EPD version is therefore a new row, and the old version is kept. For database releases, `valid_until` is NULL.
+**`source_document`**: one versioned publication, such as an EPD, a PCF report, or a single release of NABERS, AusLCI or the custom fallback set. It holds the source identifier (`external_id`, for example an EPD registration number), the dataset version (`version`), `publication_date`, the validity period (`valid_from`, `valid_until`), the original `url`, the standard and PCR, and whether it was third-party verified. The natural key is `(data_source_id, external_id, version)`. A new EPD version is therefore a new row, and the old version is kept. For database releases, `valid_until` is NULL.
 
 ### 3.3 Records
 
@@ -248,7 +248,7 @@ The examples below are taken from `sample_data/sample_registry.json`. Together t
 
 ## 6. Sample dataset (20 records)
 
-The dataset has 15 materials and 20 coefficients from all five source types: 9 EPD, 2 PCF, 3 NABERS, 4 AusLCI and 2 ecoinvent. All values are A1–A3 and cradle-to-gate.
+The dataset has 15 materials and 20 coefficients from all five source types: 9 EPD, 2 PCF, 3 NABERS, 4 AusLCI and 2 custom. All values are A1–A3 and cradle-to-gate.
 
 | # | Material | Product / manufacturer | GWP | Indicator | Geo | Source | Version | Valid until |
 |---|---|---|---|---|---|---|---|---|
@@ -257,13 +257,13 @@ The dataset has 15 materials and 20 coefficients from all five source types: 9 E
 | 03 | Ready-mix concrete, 32 MPa | — (industry average) | 364 kgCO2e/m3 | GWP-total | AU | NABERS | 2025.1 | — |
 | 04 | Ready-mix concrete, 40 MPa | N40 standard mix / Example Readymix | 398 kgCO2e/m3 | GWP-total | AU-NSW | EPD EPD-EXAMPLE-0002 | 1.0 | 2030-06-01 |
 | 05 | GP cement | GP cement, bulk / Example Cement | 0.862 kgCO2e/kg | GWP-total | AU | EPD EPD-EXAMPLE-0003 | 2.0 | 2028-11-19 |
-| 06 | GP cement | — (generic) | 0.914 kgCO2e/kg | GWP-total | RoW | ecoinvent | 3.10 | — |
+| 06 | GP cement | — (generic) | 0.914 kgCO2e/kg | GWP-total | RoW | Custom | 2026.1 | — |
 | 07 | Steel reinforcing bar | D500N (EAF) / Example Reinforcing | 1.24 kgCO2e/kg | GWP-total | AU | EPD EPD-EXAMPLE-0004 | 1.0 | 2030-02-09 |
 | 08 | Steel reinforcing bar | — (industry average) | 1.52 kgCO2e/kg | GWP-GHG | AU | AusLCI | 1.42 | — |
 | 09 | Structural steel, hot-rolled | Hot-rolled sections / Example Steel Co | 2.63 kgCO2e/kg | GWP (EN 15804+A1) | AU | EPD EPD-EXAMPLE-0005 | 1.0 | 2027-02-27 |
 | 10 | Steel sheet, coated and painted | 0.42 mm BMT sheet / Example Steel Co | 2.98 kgCO2e/kg | GWP-GHG | AU | PCF PCF-EXAMPLE-0001 | 2025 | 2027-07-31 |
 | 11 | Aluminium extrusion | — (industry average) | 14.8 kgCO2e/kg | GWP-total | AU | NABERS | 2025.1 | — |
-| 12 | Aluminium extrusion | — (generic) | 10.9 kgCO2e/kg | GWP-total | GLO | ecoinvent | 3.10 | — |
+| 12 | Aluminium extrusion | — (generic) | 10.9 kgCO2e/kg | GWP-total | GLO | Custom | 2026.1 | — |
 | 13 | Clay brick, fired | Standard brick / Example Clay Products | 0.22 kgCO2e/kg | GWP-total | AU-VIC | EPD EPD-EXAMPLE-0006 | 1.0 | **2026-06-30 (expired)** |
 | 14 | Concrete masonry block | — (industry average) | 0.118 kgCO2e/kg | GWP-GHG | AU | AusLCI | 1.42 | — |
 | 15 | Plasterboard, 10 mm | Standard 10 mm / Example Gypsum | 2.36 kgCO2e/m2 | GWP-total | AU | EPD EPD-EXAMPLE-0007 | 1.2 | 2029-09-29 |
@@ -276,7 +276,7 @@ The dataset has 15 materials and 20 coefficients from all five source types: 9 E
 Some records were included to exercise particular parts of the model:
 
 - **Several coefficients for one material.** 32 MPa concrete has a standard-mix EPD, a low-carbon-mix EPD and a NABERS average (01–03). Rebar (07–08), cement (05–06) and aluminium (11–12) also have more than one.
-- **International fallback.** The ecoinvent records 06 and 12 sit next to Australian data for the same material. They show the case that the selection rule must rank last.
+- **Fallback data.** The custom records 06 and 12 are international generic values that sit next to Australian data for the same material. They show the case that the selection rule must rank last.
 - **Normalisation.** Record 05 is declared per tonne. Record 07 is declared in tCO2e per tonne. Record 13 is declared per brick and converted using the brick's 3.5 kg mass. Record 20 is declared per tonne.
 - **Indicators that cannot be compared.** Record 09 is an EN 15804+A1 `GWP` value. Records 08, 10, 14, 17, 18 and 20 are `GWP-GHG`, which excludes biogenic carbon. Record 19 is `GWP-total` and is negative because it counts the biogenic carbon stored in the timber.
 - **Validity.** Record 13's EPD has expired, so `is_within_validity` is false in `v_coefficient`. The record is kept, not deleted.
@@ -294,12 +294,12 @@ WHERE status = 'active'
   AND modules = ARRAY['A1','A2','A3']
 ORDER BY material_id,
          is_australian DESC,                 -- Australian before international
-         source_priority,                    -- EPD > PCF > NABERS > AusLCI > ecoinvent
+         source_priority,                    -- EPD > PCF > NABERS > AusLCI > custom
          publication_date DESC,              -- newest first
          coefficient_id;                     -- deterministic tie-break
 ```
 
-On the sample data, this query returns 8 of the 15 materials. ecoinvent loses to Australian data in both places it appears. The other 7 materials drop out because their only current A1–A3 value uses a different indicator (`GWP-GHG` or EN 15804+A1 `GWP`) or because their EPD has expired (the brick). This is intended: the query should not mix indicators silently. It also shows that a consumer needs to decide which indicator to accept.
+On the sample data, this query returns 8 of the 15 materials. The custom fallback values lose to Australian data in both places they appear. The other 7 materials drop out because their only current A1–A3 value uses a different indicator (`GWP-GHG` or EN 15804+A1 `GWP`) or because their EPD has expired (the brick). This is intended: the query should not mix indicators silently. It also shows that a consumer needs to decide which indicator to accept.
 
 This query is deliberately kept out of the schema. "Best" depends on the question being asked. A generic material lookup arguably should prefer an Australian industry average (the NABERS record 03) to one manufacturer's low-carbon mix (record 02), even though EPDs rank higher. A product-specific lookup should use that product's EPD. `data_specificity` exists so that a consumer can make this choice. A later version could store named selection policies.
 
@@ -314,11 +314,12 @@ This query is deliberately kept out of the schema. "Best" depends on the questio
 7. **Validity is a property of the source document.** A database release has no expiry (`valid_until` is NULL). Its age is shown by `publication_date`.
 8. **Geography** uses ISO 3166-1 and 3166-2 codes (`AU`, `AU-NSW`) plus the LCA conventions `GLO` and `RoW`. A state-level record is Australian data.
 9. **Identifiers** are text. Materials and reference rows use readable slugs, which act as a public contract. Coefficients and documents should use UUIDv7 in production. The sample uses short ids.
-10. **The priority order** EPD > PCF > NABERS > AusLCI > ecoinvent comes from the brief and is stored as data in `source_type.priority_rank`. Changing it requires no schema change.
+10. **The priority order** EPD > PCF > NABERS > AusLCI > custom is the project's chosen order and is stored as data in `source_type.priority_rank`. Changing it requires no schema change.
 
 ## 9. Limitations and risks
 
-- **Licensing is the largest risk for an open registry.** ecoinvent's licence restricts redistributing its data and LCIA results. AusLCI, NABERS and individual EPD owners each have their own terms. The `redistribution` flag lets an API or export leave out restricted values (for example by publishing only a reference, not the number). Each source's terms still need legal review before anything is published.
+- **Licensing is the largest risk for an open registry.** AusLCI, NABERS and individual EPD and PCF owners each have their own terms. Custom fallback values are the registry's own curation, but a value taken from a licensed database (such as ecoinvent) or a paper still carries that source's terms. The `redistribution` flag lets an API or export leave out restricted values (for example by publishing only a reference, not the number). Each source's terms still need legal review before anything is published.
+- **Custom data has the weakest provenance.** It is not third-party verified. Each custom value must record its basis in `source_attributes` (the publication or method it came from), and it should only be used as a fallback.
 - **Indicators are not comparable across standards.** EN 15804+A1 `GWP`, +A2 `GWP-total` and ISO 14067 / LCI `GWP-GHG` handle biogenic carbon differently, and the differences are large for timber. The model labels each value but does not convert between them, and it should not.
 - **Characterisation versions differ.** IPCC AR5 and AR6 factors, and EF 3.0 and 3.1, give slightly different numbers. `characterisation_method` is free text in the MVP. It should become a lookup table once real data shows which values occur.
 - **Normalisation adds assumptions.** Converting per-brick or per-m² values to per-kg depends on mass or density figures, which may come from the source or be assumed. Each conversion is recorded in `normalisation_note`, but its accuracy is not checked.

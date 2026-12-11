@@ -429,14 +429,14 @@
       "notes": null
     },
     {
-      "id": "ecoinvent",
-      "source_type": "ECOINVENT",
-      "name": "ecoinvent",
-      "publisher": "ecoinvent Association",
-      "url": "https://ecoinvent.org",
-      "licence": "Commercial end-user licence",
-      "redistribution": "restricted",
-      "notes": "Licence restricts publishing inventory data and derived LCIA results; store references, not values, in an open release."
+      "id": "custom",
+      "source_type": "CUSTOM",
+      "name": "Carbon Aggregator custom fallback factors",
+      "publisher": "Carbon Aggregator maintainers",
+      "url": "https://github.com/victorbunster/carbon-aggregator",
+      "licence": "CC BY 4.0 (registry's own curation); cited sources keep their own terms",
+      "redistribution": "allowed",
+      "notes": "Curated by the registry. Each coefficient records the basis of its value in source_attributes."
     }
   ],
   "source_document": [
@@ -660,21 +660,21 @@
       "notes": "ILLUSTRATIVE SAMPLE: not a real published document. Values are indicative only."
     },
     {
-      "id": "doc-ecoinvent-3-10",
-      "data_source_id": "ecoinvent",
-      "external_id": "ECOINVENT-EXAMPLE",
-      "title": "ecoinvent database release, cut-off system model",
-      "version": "3.10",
-      "standard": "ISO 14044:2006",
+      "id": "doc-custom-2026-1",
+      "data_source_id": "custom",
+      "external_id": "CUSTOM-FALLBACK",
+      "title": "Custom fallback factors",
+      "version": "2026.1",
+      "standard": null,
       "pcr": null,
-      "third_party_verified": null,
-      "publication_date": "2023-11-27",
-      "valid_from": "2023-11-27",
+      "third_party_verified": false,
+      "publication_date": "2026-11-01",
+      "valid_from": "2026-11-01",
       "valid_until": null,
-      "url": "https://example.org/registry-sample/ECOINVENT-EXAMPLE",
+      "url": "https://example.org/registry-sample/CUSTOM-FALLBACK",
       "retrieved_at": "2026-12-01T00:00:00+00:00",
       "source_attributes": {
-        "system_model": "Allocation, cut-off by classification"
+        "review": "Maintainer-reviewed, not third-party verified"
       },
       "notes": "ILLUSTRATIVE SAMPLE: not a real published document. Values are indicative only."
     }
@@ -834,13 +834,13 @@
       "id": "coef-0006",
       "material_id": "cement-general-purpose",
       "product_id": null,
-      "source_document_id": "doc-ecoinvent-3-10",
-      "source_record_id": "ei-example-activity-0001",
-      "source_record_name": "cement production, Portland | cement, Portland | RoW",
+      "source_document_id": "doc-custom-2026-1",
+      "source_record_id": "custom-0001",
+      "source_record_name": "Portland cement, international generic",
       "source_url": null,
       "geography_code": "RoW",
       "gwp_indicator": "GWP-total",
-      "characterisation_method": "EF 3.1 (ecoinvent implementation)",
+      "characterisation_method": "EF 3.1 (EN 15804+A2)",
       "system_boundary": "cradle-to-gate",
       "data_specificity": "generic",
       "declared_value": 0.914,
@@ -853,7 +853,8 @@
       "normalisation_note": null,
       "status": "active",
       "source_attributes": {
-        "fallback_reason": "Illustrates international fallback; Australian EPD exists (coef-0005)."
+        "basis": "Illustrative international literature average",
+        "fallback_reason": "Illustrates the fallback case; an Australian EPD exists (coef-0005)."
       },
       "modules": [
         "A1",
@@ -1010,13 +1011,13 @@
       "id": "coef-0012",
       "material_id": "aluminium-extrusion",
       "product_id": null,
-      "source_document_id": "doc-ecoinvent-3-10",
-      "source_record_id": "ei-example-activity-0002",
-      "source_record_name": "aluminium extrusion profile, aggregated | GLO",
+      "source_document_id": "doc-custom-2026-1",
+      "source_record_id": "custom-0002",
+      "source_record_name": "Aluminium extrusion, global generic",
       "source_url": null,
       "geography_code": "GLO",
       "gwp_indicator": "GWP-total",
-      "characterisation_method": "EF 3.1 (ecoinvent implementation)",
+      "characterisation_method": "EF 3.1 (EN 15804+A2)",
       "system_boundary": "cradle-to-gate",
       "data_specificity": "generic",
       "declared_value": 10.9,
@@ -1029,7 +1030,8 @@
       "normalisation_note": null,
       "status": "active",
       "source_attributes": {
-        "fallback_reason": "Illustrates international fallback; Australian data exists (coef-0011)."
+        "basis": "Illustrative global literature average",
+        "fallback_reason": "Illustrates the fallback case; Australian data exists (coef-0011)."
       },
       "modules": [
         "A1",
