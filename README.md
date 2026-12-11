@@ -41,11 +41,18 @@ carbon_aggregator/
 ├── schema/
 │   ├── schema.sql             Relational schema (PostgreSQL 15+)
 │   └── reference_data.sql     Lookup values: source priority, geographies,
-│                              life-cycle modules, GWP indicators
-└── sample_data/
-    ├── seed.sql               20 illustrative coefficient records (SQL)
-    ├── sample_registry.json   The same data as JSON, one array per entity
-    └── coefficients_flat.csv  The same 20 records, one flat row each
+│                              life-cycle modules, GWP indicators (generated)
+├── sample_data/
+│   ├── seed.sql               20 illustrative coefficient records (SQL, generated)
+│   ├── sample_registry.json   The same data as JSON, one array per entity (generated)
+│   └── coefficients_flat.csv  The same 20 records, one flat row each (generated)
+├── scripts/
+│   └── generate_sample_data.py  Source of truth for reference and sample data
+├── tests/
+│   ├── check_sample_data.py   Integrity checks on the sample data (no database)
+│   └── db_tests.sql           Schema and constraint tests (PostgreSQL)
+└── .github/workflows/
+    └── tests.yml              Runs all checks on every push and pull request
 ```
 
 ## Data model at a glance
@@ -113,11 +120,42 @@ These are the main ones. The full list is in [docs/data-model.md §9](docs/data-
 
 - [x] Minimum viable data model and sample dataset
 - [x] Licence: MIT for code, CC BY 4.0 for documentation and data
-- [ ] Automated tests for the schema and sample data
+- [x] Automated tests for the schema and sample data
 - [ ] Licence review for each data source
 - [ ] Ingestion pipelines (EPD Australasia first)
 - [ ] Read-only API for calculators and BIM tools
 - [ ] Mappings to external classification schemes
+
+## Development
+
+### Changing reference or sample data
+
+`schema/reference_data.sql` and everything in `sample_data/` are generated. Do not edit them by hand. Instead, edit the definitions in `scripts/generate_sample_data.py`, then regenerate:
+
+```sh
+python scripts/generate_sample_data.py
+```
+
+Commit the script and the regenerated files together. CI fails if they don't match.
+
+### Running the tests
+
+The integrity checks need only Python:
+
+```sh
+python tests/check_sample_data.py
+```
+
+The database tests need PostgreSQL 15 or later. They load the schema and sample data into an empty database, then run 23 tests: expected counts, the documented selection query, and 13 kinds of invalid data that the schema must reject. The test script rolls back its own changes.
+
+```sh
+createdb carbon_aggregator_test
+psql -d carbon_aggregator_test -v ON_ERROR_STOP=1 -q \
+     -f schema/schema.sql -f schema/reference_data.sql -f sample_data/seed.sql
+psql -d carbon_aggregator_test -v ON_ERROR_STOP=1 -q -f tests/db_tests.sql
+```
+
+GitHub Actions runs all of these on every push and pull request (`.github/workflows/tests.yml`). It also checks that the generated files are up to date.
 
 ## Contributing
 

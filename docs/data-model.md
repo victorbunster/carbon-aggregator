@@ -9,6 +9,8 @@ Status: proposed minimum viable data model. It contains no application, API or i
 | [sample_data/seed.sql](../sample_data/seed.sql) | 20 illustrative coefficient records and their materials, products and sources |
 | [sample_data/sample_registry.json](../sample_data/sample_registry.json) | The same sample data as JSON, one array per entity |
 | [sample_data/coefficients_flat.csv](../sample_data/coefficients_flat.csv) | The 20 records flattened, one row each |
+| [scripts/generate_sample_data.py](../scripts/generate_sample_data.py) | Generates the reference data and all three sample-data files. Edit this, not the generated files |
+| [tests/](../tests/) | Integrity checks on the sample data, and database tests for the schema |
 
 > **The sample data is illustrative.** Manufacturers, products, EPD numbers, record ids and document URLs are fictional. The GWP values only indicate typical Australian magnitudes. Do not use them for design or reporting.
 

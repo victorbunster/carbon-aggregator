@@ -1,0 +1,59 @@
+name: Tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          # Throwaway database that exists only for this CI job.
+          POSTGRES_HOST_AUTH_METHOD: trust
+          POSTGRES_DB: carbon_aggregator_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    env:
+      PGHOST: localhost
+      PGUSER: postgres
+      PGDATABASE: carbon_aggregator_test
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Generated files are up to date
+        run: |
+          python scripts/generate_sample_data.py
+          git diff --exit-code -- schema/reference_data.sql sample_data/ \
+            || { echo "::error::Generated files are out of date. Run: python scripts/generate_sample_data.py"; exit 1; }
+
+      - name: Static checks on sample data
+        run: python tests/check_sample_data.py
+
+      - name: Load schema and sample data into PostgreSQL
+        run: |
+          psql -v ON_ERROR_STOP=1 -q \
+            -f schema/schema.sql \
+            -f schema/reference_data.sql \
+            -f sample_data/seed.sql
+
+      - name: Database tests
+        run: psql -v ON_ERROR_STOP=1 -f tests/db_tests.sql
