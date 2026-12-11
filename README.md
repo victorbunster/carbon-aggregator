@@ -58,16 +58,60 @@ carbon_aggregator/
 ## Data model at a glance
 
 ```mermaid
-erDiagram
-    material_category ||--o{ material : classifies
-    material ||--o{ product : "is generic type of"
-    manufacturer ||--o{ product : makes
-    material ||--o{ carbon_coefficient : "described by"
-    product |o--o{ carbon_coefficient : "optionally specific to"
-    data_source ||--o{ source_document : publishes
-    source_document ||--o{ carbon_coefficient : provides
-    carbon_coefficient ||--|{ carbon_coefficient_module : covers
+classDiagram
+    direction LR
+    class material_category {
+        id
+        parent_id
+        name
+    }
+    class material {
+        id
+        name
+        functional_unit
+    }
+    class manufacturer {
+        name
+        abn
+    }
+    class product {
+        name
+        product_code
+    }
+    class carbon_coefficient {
+        gwp_value
+        unit
+        gwp_indicator
+        geography_code
+        declared_value
+        data_specificity
+    }
+    class carbon_coefficient_module {
+        module_code
+    }
+    class source_document {
+        external_id
+        version
+        publication_date
+        valid_until
+        url
+    }
+    class data_source {
+        source_type
+        licence
+        redistribution
+    }
+    material_category "1" --> "*" material
+    material "1" --> "*" product
+    manufacturer "1" --> "*" product
+    material "1" --> "*" carbon_coefficient
+    product "0..1" --> "*" carbon_coefficient
+    data_source "1" --> "*" source_document
+    source_document "1" --> "*" carbon_coefficient
+    carbon_coefficient "1" --> "1..*" carbon_coefficient_module
 ```
+
+Each box lists the table's key fields. The numbers on each arrow show how many records connect (`*` means many, `0..1` means optional). All fields are in [schema/schema.sql](schema/schema.sql).
 
 The model keeps three things apart:
 
