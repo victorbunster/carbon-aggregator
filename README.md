@@ -25,7 +25,7 @@ Embodied carbon data for Australian construction is spread across EPD libraries,
 | **Subject** | Construction materials and products |
 | **Indicator** | Global Warming Potential (GWP) |
 | **Units** | kgCO2e per kg, m³ or m², depending on the material |
-| **Sources (priority order)** | 1. EPDs · 2. PCFs · 3. NABERS · 4. AusLCI · 5. ecoinvent (fallback only) |
+| **Sources (priority order)** | 1. EPDs · 2. PCFs · 3. NABERS · 4. AusLCI · 5. custom (fallback only) |
 
 ## Repository layout
 
