@@ -1,0 +1,516 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Carbon Aggregator: interactive demo</title>
+<meta name="description" content="Explore the Carbon Aggregator data model in your browser: embodied carbon coefficients for Australian construction materials, running on PostgreSQL compiled to WebAssembly.">
+<style>
+  :root {
+    --bg: #f7f7f5; --surface: #ffffff; --surface-2: #f0f0ec; --border: #deded8;
+    --text: #1d1d1b; --muted: #66665f; --accent: #1f6f5c; --accent-soft: #e1f0eb;
+    --warn: #8a5a00; --warn-soft: #fbf1dc; --danger: #a63a2b;
+    --bar: #8fb8ab; --bar-neg: #6f9fd0;
+    --epd: #1f6f5c; --pcf: #2b7a8c; --nabers: #3b5fa0; --auslci: #6b4fa0; --ecoinvent: #8a6a3b;
+    --radius: 10px; --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #161715; --surface: #1f201e; --surface-2: #2a2b28; --border: #383935;
+      --text: #ececE8; --muted: #a3a39b; --accent: #6cc4a8; --accent-soft: #1e3a32;
+      --warn: #e5b45a; --warn-soft: #3a2f18; --danger: #e8806f;
+      --bar: #4f8a78; --bar-neg: #4f7db0;
+      --epd: #6cc4a8; --pcf: #6cbccc; --nabers: #8aa8e0; --auslci: #b49be0; --ecoinvent: #d6b27a;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text);
+         font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  a { color: var(--accent); }
+  .wrap { max-width: 1080px; margin: 0 auto; padding: 24px 20px 64px; }
+  header h1 { margin: 0 0 4px; font-size: 26px; letter-spacing: -0.01em; }
+  header p { margin: 0; color: var(--muted); }
+  header nav { margin-top: 8px; font-size: 14px; display: flex; gap: 16px; flex-wrap: wrap; }
+  .notice { margin: 16px 0; padding: 10px 14px; border-radius: var(--radius);
+            background: var(--warn-soft); color: var(--warn); font-size: 14px; }
+  .status { font-size: 14px; color: var(--muted); margin-bottom: 12px; min-height: 21px; }
+  .status.error { color: var(--danger); }
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; }
+  .rule { display: grid; gap: 10px; margin-bottom: 16px; }
+  .rule h2 { margin: 0; font-size: 15px; }
+  .rule .controls { display: flex; flex-wrap: wrap; gap: 10px 20px; align-items: center; font-size: 14px; }
+  .rule .order { font-size: 13px; color: var(--muted); }
+  .rule .order b { color: var(--text); font-weight: 600; }
+  select, input, textarea, button { font: inherit; color: inherit; }
+  select, input[type=number] { background: var(--surface); border: 1px solid var(--border);
+                               border-radius: 6px; padding: 5px 8px; }
+  label.check { display: inline-flex; gap: 6px; align-items: center; cursor: pointer; }
+  button { cursor: pointer; border: 1px solid var(--border); background: var(--surface);
+           border-radius: 6px; padding: 6px 12px; }
+  button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  @media (prefers-color-scheme: dark) { button.primary { color: #10201b; } }
+  details summary { cursor: pointer; color: var(--muted); font-size: 13px; }
+  pre { font-family: var(--mono); font-size: 12.5px; background: var(--surface-2); padding: 10px 12px;
+        border-radius: 8px; overflow: auto; margin: 8px 0 0; }
+  .tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--border); margin-bottom: 16px; }
+  .tabs button { border: none; background: none; border-radius: 0; padding: 10px 14px;
+                 color: var(--muted); border-bottom: 2px solid transparent; margin-bottom: -1px; }
+  .tabs button[aria-selected=true] { color: var(--text); border-bottom-color: var(--accent); font-weight: 600; }
+  [hidden] { display: none !important; }
+
+  /* explore */
+  .mat-head { display: flex; flex-wrap: wrap; gap: 12px 24px; align-items: center; margin-bottom: 14px; }
+  .mat-head select { min-width: 300px; }
+  .mat-meta { font-size: 14px; color: var(--muted); }
+  .coefs { display: grid; gap: 10px; }
+  .coef { display: grid; grid-template-columns: 190px 1fr 170px; gap: 16px; align-items: start; }
+  .coef.selected { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+  .coef.excluded { opacity: 0.62; }
+  .value { font-size: 22px; font-weight: 650; font-variant-numeric: tabular-nums; }
+  .value small { font-size: 13px; font-weight: 400; color: var(--muted); }
+  .bar { height: 6px; background: var(--surface-2); border-radius: 3px; margin-top: 8px; overflow: hidden; }
+  .bar span { display: block; height: 100%; background: var(--bar); border-radius: 3px; }
+  .bar span.neg { background: var(--bar-neg); }
+  .who { font-weight: 600; }
+  .badges { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0; }
+  .badge { font-size: 12px; padding: 1px 8px; border-radius: 999px; background: var(--surface-2);
+           border: 1px solid var(--border); white-space: nowrap; }
+  .badge.src { color: #fff; border: none; font-weight: 600; }
+  @media (prefers-color-scheme: dark) { .badge.src { color: #121311; } }
+  .src-EPD { background: var(--epd); } .src-PCF { background: var(--pcf); }
+  .src-NABERS { background: var(--nabers); } .src-AUSLCI { background: var(--auslci); }
+  .src-ECOINVENT { background: var(--ecoinvent); }
+  .facts { font-size: 13px; color: var(--muted); display: grid; grid-template-columns: auto 1fr; gap: 0 10px; }
+  .facts dt { white-space: nowrap; } .facts dd { margin: 0; color: var(--text); overflow-wrap: anywhere; }
+  .verdict { font-size: 13px; text-align: right; }
+  .verdict .pill { display: inline-block; padding: 3px 10px; border-radius: 999px; font-weight: 600; }
+  .pill.sel { background: var(--accent); color: #fff; }
+  @media (prefers-color-scheme: dark) { .pill.sel { color: #10201b; } }
+  .pill.elig { background: var(--accent-soft); color: var(--accent); }
+  .pill.excl { background: var(--surface-2); color: var(--muted); }
+  .verdict .why { color: var(--muted); margin-top: 6px; }
+  .expired { color: var(--danger); font-weight: 600; }
+  .note { font-size: 13px; color: var(--muted); margin-top: 6px; }
+
+  /* tables */
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  th, td { text-align: left; padding: 7px 8px; border-bottom: 1px solid var(--border); vertical-align: top; }
+  th { font-size: 12px; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); font-weight: 600; }
+  td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+  .calc td select { max-width: 280px; }
+  .calc input[type=number] { width: 100px; text-align: right; }
+  .calc td.num, .calc th.num { white-space: nowrap; }
+  .calc tfoot td { font-weight: 700; border-bottom: none; font-size: 16px; }
+  .calc .none { color: var(--danger); font-size: 13px; }
+  .x { border: none; background: none; color: var(--muted); padding: 2px 6px; }
+
+  /* console */
+  .console-bar { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-bottom: 8px; }
+  textarea { width: 100%; min-height: 170px; font-family: var(--mono); font-size: 13px; padding: 10px;
+             background: var(--surface); border: 1px solid var(--border); border-radius: 8px; resize: vertical; }
+  .result { margin-top: 12px; overflow: auto; max-height: 520px; }
+  .result td { font-family: var(--mono); font-size: 12.5px; white-space: nowrap; }
+  .error-box { color: var(--danger); font-family: var(--mono); font-size: 13px; white-space: pre-wrap; }
+
+  @media (max-width: 760px) {
+    .coef { grid-template-columns: 1fr; gap: 8px; }
+    .verdict { text-align: left; }
+    .mat-head select { min-width: 0; width: 100%; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Carbon Aggregator</h1>
+    <p>Interactive demo of a registry of embodied carbon coefficients for Australian construction materials.</p>
+    <nav>
+      <a href="https://github.com/victorbunster/carbon-aggregator">GitHub repository</a>
+      <a href="https://github.com/victorbunster/carbon-aggregator/blob/main/docs/data-model.md">Data model documentation</a>
+    </nav>
+  </header>
+
+  <div class="notice"><b>Illustrative sample data.</b> Manufacturers, products, document numbers and links are fictional. Values only show typical magnitudes and must not be used for design or reporting.</div>
+  <div class="status" id="status">Starting PostgreSQL in your browser…</div>
+
+  <section class="card rule" aria-labelledby="rule-h">
+    <h2 id="rule-h">Selection rule</h2>
+    <div class="controls">
+      <label>Indicator
+        <select id="f-indicator">
+          <option value="GWP-total" selected>GWP-total only</option>
+          <option value="GWP-GHG">GWP-GHG only</option>
+          <option value="GWP">GWP (EN 15804+A1) only</option>
+          <option value="">Any indicator (not comparable)</option>
+        </select>
+      </label>
+      <label class="check"><input type="checkbox" id="f-expired"> Include expired documents</label>
+      <label class="check"><input type="checkbox" id="f-averages"> Rank industry averages above single products</label>
+    </div>
+    <div class="order">Among eligible records, the registry picks: <b>Australian data first</b> → <span id="order-avg" hidden><b>averages before products</b> → </span><b>source priority</b> (EPD › PCF › NABERS › AusLCI › ecoinvent) → <b>most recently published</b>.</div>
+    <details><summary>Show the SQL behind this rule</summary><pre id="rule-sql"></pre></details>
+  </section>
+
+  <div class="tabs" role="tablist">
+    <button role="tab" aria-selected="true" data-tab="explore">Explore materials</button>
+    <button role="tab" aria-selected="false" data-tab="calc">Carbon calculator</button>
+    <button role="tab" aria-selected="false" data-tab="sql">SQL console</button>
+  </div>
+
+  <!-- Explore -->
+  <section id="tab-explore" role="tabpanel">
+    <div class="mat-head">
+      <select id="material" aria-label="Material" disabled></select>
+      <div class="mat-meta" id="mat-meta"></div>
+    </div>
+    <div class="coefs" id="coefs"></div>
+  </section>
+
+  <!-- Calculator -->
+  <section id="tab-calc" role="tabpanel" hidden>
+    <div class="card">
+      <p style="margin-top:0">This is how a carbon calculator or BIM tool would use the registry. For each material it asks for the coefficient chosen by the selection rule above, then multiplies by the quantity.</p>
+      <table class="calc">
+        <thead><tr><th>Material</th><th class="num">Quantity</th><th>Coefficient used</th><th class="num">Emissions (A1–A3)</th><th></th></tr></thead>
+        <tbody id="calc-rows"></tbody>
+        <tfoot><tr><td colspan="3">Total</td><td class="num" id="calc-total"></td><td></td></tr></tfoot>
+      </table>
+      <p><button id="calc-add">+ Add material</button></p>
+      <p class="note" id="calc-note"></p>
+    </div>
+  </section>
+
+  <!-- SQL console -->
+  <section id="tab-sql" role="tabpanel" hidden>
+    <div class="card">
+      <div class="console-bar">
+        <select id="examples" aria-label="Example queries"></select>
+        <button class="primary" id="run">Run (Ctrl+Enter)</button>
+        <span class="note" style="margin:0">This is a real PostgreSQL database running in your browser. Changes are lost when you reload the page.</span>
+      </div>
+      <textarea id="sql" spellcheck="false" aria-label="SQL query"></textarea>
+      <div class="result" id="result"></div>
+    </div>
+  </section>
+</div>
+
+<script type="module">
+import { PGlite } from "https://cdn.jsdelivr.net/npm/@electric-sql/pglite@0.6.3/dist/index.js";
+
+const FILES = ["../schema/schema.sql", "../schema/reference_data.sql", "../sample_data/seed.sql"];
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const unitLabel = (u) => ({ m3: "m³", m2: "m²", kg: "kg" }[u] || u);
+const num = (v, d = 3) => Number(v).toLocaleString("en-AU", { maximumFractionDigits: d });
+const fmtDate = (v) => v == null ? "—" : v instanceof Date ? v.toISOString().slice(0, 10) : String(v).slice(0, 10);
+const asArray = (v) => Array.isArray(v) ? v : String(v ?? "").replace(/[{}]/g, "").split(",").filter(Boolean);
+const modulesLabel = (v) => { const a = asArray(v); return a.length > 1 ? `${a[0]}–${a[a.length - 1]}` : a.join(""); };
+const SPECIFICITY = { "product": "Product-specific", "manufacturer-average": "Manufacturer average",
+                      "industry-average": "Industry average", "generic": "Generic" };
+
+let db;
+const state = { materials: [], calcRows: [] };
+
+// ------------------------------------------------------------- selection rule
+const RULE_SQL = `WITH eligible AS (
+  SELECT coefficient_id,
+         row_number() OVER (
+           PARTITION BY material_id
+           ORDER BY is_australian DESC,
+                    CASE WHEN $3::boolean
+                         THEN (data_specificity NOT IN ('industry-average', 'generic'))::int
+                         ELSE 0 END,
+                    source_priority,
+                    publication_date DESC,
+                    coefficient_id) AS rank
+  FROM v_coefficient
+  WHERE status = 'active'
+    AND ($1::text IS NULL OR gwp_indicator = $1)   -- indicator filter
+    AND ($2::boolean OR is_within_validity)          -- expired documents
+)
+SELECT v.*, e.rank          -- rank 1 = selected; NULL = not eligible
+FROM v_coefficient v
+LEFT JOIN eligible e USING (coefficient_id)`;
+
+function rule() {
+  return { indicator: $("f-indicator").value || null, expired: $("f-expired").checked, averages: $("f-averages").checked };
+}
+const ruleParams = () => { const r = rule(); return [r.indicator, r.expired, r.averages]; };
+
+// ------------------------------------------------------------- boot
+async function boot() {
+  try {
+    db = new PGlite();
+    for (const f of FILES) {
+      $("status").textContent = `Loading ${f.replace("../", "")}…`;
+      const res = await fetch(f);
+      if (!res.ok) throw new Error(`Could not fetch ${f} (${res.status})`);
+      await db.exec(await res.text());
+    }
+    const n = (await db.query("SELECT count(*)::int AS n FROM carbon_coefficient")).rows[0].n;
+    const m = (await db.query(`SELECT m.id, m.name, m.functional_unit, c.name AS category,
+                                      coalesce(p.name, c.name) AS group_name
+                               FROM material m JOIN material_category c ON c.id = m.category_id
+                               LEFT JOIN material_category p ON p.id = c.parent_id
+                               ORDER BY group_name, m.name`)).rows;
+    state.materials = m;
+    $("status").textContent = `PostgreSQL is running in your browser, loaded from the repository's schema and sample data: ${n} coefficients for ${m.length} materials.`;
+    $("rule-sql").textContent = RULE_SQL;
+    setupExplore(); setupCalc(); setupConsole();
+    for (const id of ["f-indicator", "f-expired", "f-averages"]) $(id).addEventListener("change", refresh);
+    refresh();
+  } catch (err) {
+    $("status").textContent = "Could not start the demo: " + err.message;
+    $("status").classList.add("error");
+    console.error(err);
+  }
+}
+
+function refresh() {
+  $("order-avg").hidden = !rule().averages;
+  renderExplore(); renderCalc();
+}
+
+// ------------------------------------------------------------- tabs
+document.querySelectorAll(".tabs button").forEach((b) => b.addEventListener("click", () => {
+  document.querySelectorAll(".tabs button").forEach((x) => x.setAttribute("aria-selected", x === b));
+  for (const t of ["explore", "calc", "sql"]) $("tab-" + t).hidden = t !== b.dataset.tab;
+}));
+
+// ------------------------------------------------------------- explore
+function materialOptions(selected) {
+  let html = "", group = null;
+  for (const m of state.materials) {
+    if (m.group_name !== group) { if (group) html += "</optgroup>"; group = m.group_name; html += `<optgroup label="${esc(group)}">`; }
+    html += `<option value="${esc(m.id)}"${m.id === selected ? " selected" : ""}>${esc(m.name)}</option>`;
+  }
+  return html + "</optgroup>";
+}
+
+function setupExplore() {
+  const sel = $("material");
+  sel.innerHTML = materialOptions("concrete-ready-mix-32mpa");
+  sel.disabled = false;
+  sel.addEventListener("change", renderExplore);
+}
+
+function exclusionReason(r, ru) {
+  const why = [];
+  if (r.status !== "active") why.push(`status is ${r.status}`);
+  if (ru.indicator && r.gwp_indicator !== ru.indicator) why.push(`indicator is ${r.gwp_indicator}, not ${ru.indicator}`);
+  if (!r.is_within_validity && !ru.expired) why.push("source document has expired");
+  return why.join("; ");
+}
+
+async function renderExplore() {
+  const id = $("material").value;
+  if (!id) return;
+  const ru = rule();
+  const rows = (await db.query(
+    `${RULE_SQL}
+     WHERE v.material_id = $4
+     ORDER BY e.rank NULLS LAST, v.is_australian DESC, v.source_priority, v.coefficient_id`,
+    [...ruleParams(), id])).rows;
+  const m = state.materials.find((x) => x.id === id);
+  $("mat-meta").innerHTML = `<code>${esc(id)}</code> · ${esc(m.category)} · normalised per ${unitLabel(m.functional_unit)} · ${rows.length} coefficient${rows.length === 1 ? "" : "s"}`;
+  const max = Math.max(...rows.map((r) => Math.abs(Number(r.gwp_value))), 1e-9);
+
+  $("coefs").innerHTML = rows.map((r) => {
+    const v = Number(r.gwp_value);
+    const selected = Number(r.rank) === 1, eligible = r.rank != null;
+    const who = r.product_name
+      ? `${esc(r.product_name)}<div class="note" style="margin:0">${esc(r.manufacturer_name)}</div>`
+      : `${SPECIFICITY[r.data_specificity]}<div class="note" style="margin:0">${esc(r.data_source_name)}</div>`;
+    const declared = `${num(r.declared_value, 6)} ${esc(r.declared_value_unit)} per ${num(r.declared_quantity)} ${esc(r.declared_unit)}`;
+    const verdict = selected
+      ? `<span class="pill sel">Selected by rule</span>`
+      : eligible ? `<span class="pill elig">Eligible, ranked #${r.rank}</span>`
+                 : `<span class="pill excl">Not eligible</span><div class="why">${esc(exclusionReason(r, ru))}</div>`;
+    const valid = r.valid_until == null ? "no expiry (database release)"
+      : `${fmtDate(r.valid_until)}${r.is_within_validity ? "" : ' <span class="expired">expired</span>'}`;
+    return `<article class="card coef${selected ? " selected" : ""}${eligible ? "" : " excluded"}">
+      <div>
+        <div class="value">${num(v)} <small>kgCO₂e/${unitLabel(r.unit)}</small></div>
+        <div class="bar"><span class="${v < 0 ? "neg" : ""}" style="width:${(Math.abs(v) / max * 100).toFixed(1)}%"></span></div>
+        <div class="note">${v < 0 ? "Negative: includes biogenic carbon stored in the product." : `Declared: ${declared}`}</div>
+      </div>
+      <div>
+        <div class="who">${who}</div>
+        <div class="badges">
+          <span class="badge src src-${esc(r.source_type)}">${esc(r.source_type)}</span>
+          <span class="badge">${esc(r.geography_code)}${r.is_australian ? "" : " · international"}</span>
+          <span class="badge">${esc(r.gwp_indicator)}</span>
+          <span class="badge">${modulesLabel(r.modules)}</span>
+          <span class="badge">${SPECIFICITY[r.data_specificity]}</span>
+        </div>
+        <dl class="facts">
+          <dt>Source</dt><dd>${esc(r.source_identifier)} · version ${esc(r.dataset_version)} · record “${esc(r.source_record_id)}”</dd>
+          <dt>Method</dt><dd>${esc(r.characterisation_method)}${r.standard ? " · " + esc(r.standard) : ""}</dd>
+          <dt>Published</dt><dd>${fmtDate(r.publication_date)} · valid until ${valid}</dd>
+          <dt>Licence</dt><dd>redistribution ${esc(r.redistribution)}</dd>
+        </dl>
+        <details><summary>View as JSON (what an API could return)</summary><pre>${esc(JSON.stringify(apiShape(r), null, 2))}</pre></details>
+      </div>
+      <div class="verdict">${verdict}</div>
+    </article>`;
+  }).join("");
+}
+
+function apiShape(r) {
+  return {
+    id: r.coefficient_id,
+    material: { id: r.material_id, name: r.material_name, category: r.category_id },
+    product: r.product_id ? { id: r.product_id, name: r.product_name, manufacturer: r.manufacturer_name } : null,
+    gwp: { value: Number(r.gwp_value), unit: r.gwp_unit, indicator: r.gwp_indicator,
+           method: r.characterisation_method, standard: r.standard },
+    declared: { value: Number(r.declared_value), unit: r.declared_value_unit,
+                per: { quantity: Number(r.declared_quantity), unit: r.declared_unit } },
+    modules: asArray(r.modules), system_boundary: r.system_boundary,
+    geography: r.geography_code, is_australian: r.is_australian, data_specificity: r.data_specificity,
+    source: { type: r.source_type, priority: r.source_priority, name: r.data_source_name,
+              identifier: r.source_identifier, record: r.source_record_id, version: r.dataset_version,
+              published: fmtDate(r.publication_date), valid_until: r.valid_until == null ? null : fmtDate(r.valid_until),
+              url: r.source_url, redistribution: r.redistribution },
+  };
+}
+
+// ------------------------------------------------------------- calculator
+function setupCalc() {
+  state.calcRows = [
+    { material: "concrete-ready-mix-32mpa", qty: 120 },
+    { material: "steel-reinforcing-bar", qty: 9600 },
+    { material: "plasterboard-10mm", qty: 850 },
+    { material: "aluminium-extrusion", qty: 1200 },
+    { material: "timber-glulam", qty: 40 },
+  ];
+  $("calc-add").addEventListener("click", () => { state.calcRows.push({ material: state.materials[0].id, qty: 1 }); renderCalc(); });
+  $("calc-rows").addEventListener("change", (e) => {
+    const i = Number(e.target.closest("tr").dataset.i);
+    if (e.target.matches("select")) state.calcRows[i].material = e.target.value;
+    if (e.target.matches("input")) state.calcRows[i].qty = Math.max(0, Number(e.target.value) || 0);
+    renderCalc();
+  });
+  $("calc-rows").addEventListener("click", (e) => {
+    if (!e.target.matches(".x")) return;
+    state.calcRows.splice(Number(e.target.closest("tr").dataset.i), 1); renderCalc();
+  });
+}
+
+const fixed1 = (v) => Number(v).toLocaleString("en-AU", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+const fmtEmissions = (kg) => Math.abs(kg) >= 1000 ? `${fixed1(kg / 1000)} tCO₂e` : `${fixed1(kg)} kgCO₂e`;
+
+async function renderCalc() {
+  const chosen = (await db.query(`${RULE_SQL} WHERE e.rank = 1`, ruleParams())).rows;
+  const byMat = Object.fromEntries(chosen.map((r) => [r.material_id, r]));
+  let total = 0, missing = 0;
+  const indicators = new Set();
+  $("calc-rows").innerHTML = state.calcRows.map((row, i) => {
+    const m = state.materials.find((x) => x.id === row.material);
+    const c = byMat[row.material];
+    let used, result;
+    if (c) {
+      const kg = row.qty * Number(c.gwp_value);
+      total += kg; indicators.add(c.gwp_indicator);
+      used = `${num(c.gwp_value)} kgCO₂e/${unitLabel(c.unit)}<div class="note" style="margin:0">${esc(c.source_type)} · ${esc(c.product_name || SPECIFICITY[c.data_specificity])} · ${esc(c.geography_code)} · ${esc(c.gwp_indicator)}</div>`;
+      result = fmtEmissions(kg);
+    } else {
+      missing++;
+      used = `<span class="none">No coefficient matches the selection rule</span>`;
+      result = "—";
+    }
+    return `<tr data-i="${i}">
+      <td><select aria-label="Material">${materialOptions(row.material)}</select></td>
+      <td class="num"><input type="number" min="0" step="any" value="${row.qty}" aria-label="Quantity"> ${unitLabel(m.functional_unit)}</td>
+      <td>${used}</td><td class="num">${result}</td>
+      <td><button class="x" title="Remove" aria-label="Remove row">✕</button></td></tr>`;
+  }).join("");
+  $("calc-total").textContent = fmtEmissions(total);
+  const notes = [];
+  if (missing) notes.push(`${missing} material${missing > 1 ? "s have" : " has"} no coefficient under the current rule. Try another indicator, or include expired documents.`);
+  if (indicators.size > 1) notes.push(`Warning: the total mixes ${[...indicators].join(", ")} values, which are not directly comparable.`);
+  $("calc-note").textContent = notes.join(" ");
+}
+
+// ------------------------------------------------------------- SQL console
+const EXAMPLES = [
+  ["All coefficients with provenance", `SELECT coefficient_id, material_name, gwp_value, gwp_unit, gwp_indicator,
+       modules, geography_code, source_type, source_identifier, dataset_version
+FROM v_coefficient
+ORDER BY material_id, source_priority;`],
+  ["Preferred coefficient per material", `SELECT DISTINCT ON (material_id)
+       material_id, coefficient_id, gwp_value, gwp_unit, source_type, geography_code
+FROM v_coefficient
+WHERE status = 'active'
+  AND is_within_validity
+  AND gwp_indicator = 'GWP-total'
+  AND modules = ARRAY['A1','A2','A3']
+ORDER BY material_id, is_australian DESC, source_priority, publication_date DESC, coefficient_id;`],
+  ["Materials with more than one source", `SELECT material_name, count(*) AS coefficients,
+       string_agg(source_type || ' ' || gwp_value || ' ' || gwp_unit, '  |  ' ORDER BY source_priority) AS values
+FROM v_coefficient
+GROUP BY material_name
+HAVING count(*) > 1
+ORDER BY coefficients DESC;`],
+  ["Declared vs normalised values", `SELECT coefficient_id, material_name,
+       declared_value || ' ' || declared_value_unit || ' per ' || declared_quantity || ' ' || declared_unit AS as_declared,
+       gwp_value || ' ' || gwp_unit AS normalised
+FROM v_coefficient
+WHERE declared_unit <> unit OR declared_value_unit <> 'kgCO2e';`],
+  ["Expired or soon-to-expire documents", `SELECT source_identifier, material_name, valid_until, is_within_validity
+FROM v_coefficient
+WHERE valid_until < current_date + interval '1 year'
+ORDER BY valid_until;`],
+  ["Data that cannot be redistributed", `SELECT ds.name, ds.licence, ds.redistribution, count(c.id) AS coefficients
+FROM data_source ds
+LEFT JOIN source_document d ON d.data_source_id = ds.id
+LEFT JOIN carbon_coefficient c ON c.source_document_id = d.id
+GROUP BY ds.id
+ORDER BY ds.redistribution, ds.name;`],
+  ["Try to insert an invalid record", `-- The schema rejects a coefficient whose normalised value
+-- does not follow from its declared value (1.24 t/t should be 1.24 per kg)
+INSERT INTO carbon_coefficient (id, material_id, source_document_id, geography_code,
+  gwp_indicator, characterisation_method, system_boundary, data_specificity,
+  declared_value, declared_value_unit, declared_quantity, declared_unit,
+  gwp_value, unit, normalisation_factor)
+VALUES ('bad-1', 'steel-reinforcing-bar', 'doc-epd-0004', 'AU', 'GWP-total',
+  'EF 3.1', 'cradle-to-gate', 'product', 1.24, 'tCO2e', 1, 't', 1240, 'kg', 0.001);`],
+];
+
+function setupConsole() {
+  $("examples").innerHTML = EXAMPLES.map(([t], i) => `<option value="${i}">${esc(t)}</option>`).join("");
+  $("examples").addEventListener("change", () => { $("sql").value = EXAMPLES[$("examples").value][1]; runSql(); });
+  $("run").addEventListener("click", runSql);
+  $("sql").addEventListener("keydown", (e) => { if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) { e.preventDefault(); runSql(); } });
+  $("sql").value = EXAMPLES[0][1];
+  runSql();
+}
+
+function cell(v) {
+  if (v == null) return '<span style="color:var(--muted)">NULL</span>';
+  if (v instanceof Date) return esc(fmtDate(v));
+  if (Array.isArray(v)) return esc("{" + v.join(",") + "}");
+  if (typeof v === "object") return esc(JSON.stringify(v));
+  return esc(v);
+}
+
+async function runSql() {
+  const out = $("result");
+  try {
+    const results = await db.exec($("sql").value);
+    const r = results[results.length - 1];
+    if (!r || !r.fields.length) {
+      out.innerHTML = `<p class="note">Done. ${r && r.affectedRows != null ? r.affectedRows + " row(s) affected." : ""}</p>`;
+    } else {
+      out.innerHTML = `<p class="note">${r.rows.length} row(s)</p><table><thead><tr>${r.fields.map((f) => `<th>${esc(f.name)}</th>`).join("")}</tr></thead>
+        <tbody>${r.rows.map((row) => `<tr>${r.fields.map((f) => `<td>${cell(row[f.name])}</td>`).join("")}</tr>`).join("")}</tbody></table>`;
+    }
+    renderExplore(); renderCalc();
+  } catch (err) {
+    out.innerHTML = `<div class="error-box">${esc(err.message)}</div>`;
+  }
+}
+
+boot();
+</script>
+</body>
+</html>

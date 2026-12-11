@@ -6,6 +6,8 @@ Carbon Aggregator collects Global Warming Potential (GWP) figures for constructi
 
 > **Project status: data model.** This repository contains the proposed relational data model and an illustrative sample dataset. There is no application, API or ingestion pipeline yet.
 
+**▶ [Try the interactive demo](https://victorbunster.github.io/carbon-aggregator/demo/)**. It runs the real schema and sample data in PostgreSQL inside your browser. You can browse materials, compare sources, change the selection rule, try a simple carbon calculator and run SQL queries. Nothing needs to be installed.
+
 ---
 
 ## Why
@@ -31,6 +33,8 @@ Embodied carbon data for Australian construction is spread across EPD libraries,
 
 ```
 carbon_aggregator/
+├── demo/
+│   └── index.html             Interactive demo (GitHub Pages; PostgreSQL via PGlite)
 ├── docs/
 │   └── data-model.md          Data model: entities, relationships, JSON examples,
 │                              sample dataset, assumptions and limitations
