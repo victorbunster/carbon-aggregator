@@ -108,6 +108,7 @@ These are the main ones. The full list is in [docs/data-model.md §9](docs/data-
 ## Roadmap
 
 - [x] Minimum viable data model and sample dataset
+- [x] Licence: MIT for code, CC BY 4.0 for documentation and data
 - [ ] Automated tests for the schema and sample data
 - [ ] Licence review for each data source
 - [ ] Ingestion pipelines (EPD Australasia first)
@@ -120,4 +121,13 @@ The project is at the design stage. Feedback on the data model is the most usefu
 
 ## Licence
 
-A licence has not been chosen yet. Until one is added, all rights are reserved by default. Each data source's own licence also applies to any data taken from it.
+The project uses two licences:
+
+| What | Licence |
+|---|---|
+| Code: the SQL in `schema/`, and any future application, API or ingestion code | [MIT](LICENSE) |
+| Documentation and data: `docs/`, `sample_data/` and this README | [CC BY 4.0](LICENSE-CC-BY-4.0) |
+
+Copyright © 2026 Victor Bunster.
+
+These licences cover only this project's own work. Data taken from third-party sources (EPDs, PCFs, NABERS, AusLCI, ecoinvent) stays under the terms of its original publisher, which may restrict redistribution.
