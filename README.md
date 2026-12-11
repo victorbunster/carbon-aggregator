@@ -1,0 +1,123 @@
+# Carbon Aggregator
+
+An open-source registry of **embodied carbon coefficients for Australian construction materials**.
+
+Carbon Aggregator collects Global Warming Potential (GWP) figures for construction materials and products from several sources. It keeps each figure separate, together with its provenance, and puts them in one consistent structure. Other applications, such as architectural carbon calculators and BIM tools, can then use the data programmatically.
+
+> **Project status: data model.** This repository contains the proposed relational data model and an illustrative sample dataset. There is no application, API or ingestion pipeline yet.
+
+---
+
+## Why
+
+Embodied carbon data for Australian construction is spread across EPD libraries, manufacturer carbon footprints, NABERS, AusLCI and international databases. Each source uses its own units, indicators, life-cycle boundaries and versioning. Carbon Aggregator aims to:
+
+- bring these sources together in one queryable registry
+- keep every value **traceable to the exact document, version and record** it came from
+- normalise units so that values for the same material can be compared directly
+- prefer **Australian-specific data**, and use international generic data only as a fallback
+
+## Scope
+
+| | |
+|---|---|
+| **Geography** | Australia only |
+| **Subject** | Construction materials and products |
+| **Indicator** | Global Warming Potential (GWP) |
+| **Units** | kgCO2e per kg, m³ or m², depending on the material |
+| **Sources (priority order)** | 1. EPDs · 2. PCFs · 3. NABERS · 4. AusLCI · 5. ecoinvent (fallback only) |
+
+## Repository layout
+
+```
+carbon_aggregator/
+├── docs/
+│   └── data-model.md          Data model: entities, relationships, JSON examples,
+│                              sample dataset, assumptions and limitations
+├── schema/
+│   ├── schema.sql             Relational schema (PostgreSQL 15+)
+│   └── reference_data.sql     Lookup values: source priority, geographies,
+│                              life-cycle modules, GWP indicators
+└── sample_data/
+    ├── seed.sql               20 illustrative coefficient records (SQL)
+    ├── sample_registry.json   The same data as JSON, one array per entity
+    └── coefficients_flat.csv  The same 20 records, one flat row each
+```
+
+## Data model at a glance
+
+```mermaid
+erDiagram
+    material_category ||--o{ material : classifies
+    material ||--o{ product : "is generic type of"
+    manufacturer ||--o{ product : makes
+    material ||--o{ carbon_coefficient : "described by"
+    product |o--o{ carbon_coefficient : "optionally specific to"
+    data_source ||--o{ source_document : publishes
+    source_document ||--o{ carbon_coefficient : provides
+    carbon_coefficient ||--|{ carbon_coefficient_module : covers
+```
+
+The model keeps three things apart:
+
+- **Material.** A stable, generic identity, such as `concrete-ready-mix-32mpa`, that calculators and BIM objects map to. Each material has one functional unit.
+- **Carbon coefficient.** One GWP figure for one indicator and one set of life-cycle modules. A material can have any number of coefficients, from different sources, products and geographies.
+- **Source document.** The specific, versioned publication a coefficient came from, such as an EPD, a PCF report or a database release, with its identifier, URL, publication date and validity period.
+
+Each coefficient stores the value **exactly as the source declared it** and also the **normalised value** in the material's unit. A database constraint keeps the two consistent. Fields that only one source uses are kept verbatim in a JSON column.
+
+Choosing the "best" coefficient for a material is done with a query, not built into the schema. An example that applies the source priority order is in [docs/data-model.md §7](docs/data-model.md#7-selecting-a-coefficient-a-query-not-part-of-the-schema).
+
+See **[docs/data-model.md](docs/data-model.md)** for the full design.
+
+## Quick start
+
+You need PostgreSQL 15 or later.
+
+```sh
+createdb carbon_aggregator
+psql -d carbon_aggregator -v ON_ERROR_STOP=1 \
+     -f schema/schema.sql \
+     -f schema/reference_data.sql \
+     -f sample_data/seed.sql
+```
+
+To list every coefficient with its provenance:
+
+```sql
+SELECT coefficient_id, material_name, gwp_value, gwp_unit, gwp_indicator,
+       modules, geography_code, source_type, source_identifier, dataset_version
+FROM v_coefficient
+ORDER BY material_id, source_priority;
+```
+
+## Sample data
+
+The sample dataset has 15 materials and 20 coefficients, drawn from all five source types: 9 EPD, 2 PCF, 3 NABERS, 4 AusLCI and 2 ecoinvent. The materials include concrete, cement, steel, aluminium, masonry, plasterboard, glass, insulation, timber and asphalt.
+
+> ⚠️ **The sample data is illustrative only.** Manufacturers, products, EPD numbers, record identifiers and document URLs are **fictional**. GWP values only indicate typical Australian magnitudes. AusLCI and NABERS release versions are placeholders. **Do not use the sample data for design, procurement or reporting.**
+
+## Known limitations
+
+These are the main ones. The full list is in [docs/data-model.md §9](docs/data-model.md#9-limitations-and-risks).
+
+- **Licensing.** ecoinvent restricts redistributing its data and results. AusLCI, NABERS and individual EPD owners set their own terms. Each data source records a `redistribution` flag, but every source's terms need legal review before any data is published.
+- **Indicators are not interchangeable.** EN 15804+A1 `GWP`, EN 15804+A2 `GWP-total` and ISO 14067 / LCI `GWP-GHG` treat biogenic carbon differently. The registry labels each value and does not convert between them.
+- **The taxonomy is a starting point.** The material classification is a seed list. Mappings to Uniclass, NATSPEC and IFC are planned.
+
+## Roadmap
+
+- [x] Minimum viable data model and sample dataset
+- [ ] Automated tests for the schema and sample data
+- [ ] Licence review for each data source
+- [ ] Ingestion pipelines (EPD Australasia first)
+- [ ] Read-only API for calculators and BIM tools
+- [ ] Mappings to external classification schemes
+
+## Contributing
+
+The project is at the design stage. Feedback on the data model is the most useful contribution right now. Please open an issue to discuss changes to entities, fields or the source priority rules.
+
+## Licence
+
+A licence has not been chosen yet. Until one is added, all rights are reserved by default. Each data source's own licence also applies to any data taken from it.

@@ -1,0 +1,1278 @@
+{
+  "_notice": "ILLUSTRATIVE SAMPLE: not a real published document. Values are indicative only.",
+  "material_category": [
+    {
+      "id": "concrete",
+      "parent_id": null,
+      "name": "Concrete",
+      "description": null
+    },
+    {
+      "id": "concrete.ready-mix",
+      "parent_id": "concrete",
+      "name": "Ready-mix concrete",
+      "description": null
+    },
+    {
+      "id": "binders",
+      "parent_id": null,
+      "name": "Cement and binders",
+      "description": null
+    },
+    {
+      "id": "binders.cement",
+      "parent_id": "binders",
+      "name": "Cement",
+      "description": null
+    },
+    {
+      "id": "metals",
+      "parent_id": null,
+      "name": "Metals",
+      "description": null
+    },
+    {
+      "id": "metals.steel",
+      "parent_id": "metals",
+      "name": "Steel",
+      "description": null
+    },
+    {
+      "id": "metals.aluminium",
+      "parent_id": "metals",
+      "name": "Aluminium",
+      "description": null
+    },
+    {
+      "id": "masonry",
+      "parent_id": null,
+      "name": "Masonry",
+      "description": null
+    },
+    {
+      "id": "masonry.clay",
+      "parent_id": "masonry",
+      "name": "Clay masonry",
+      "description": null
+    },
+    {
+      "id": "masonry.concrete",
+      "parent_id": "masonry",
+      "name": "Concrete masonry",
+      "description": null
+    },
+    {
+      "id": "linings",
+      "parent_id": null,
+      "name": "Linings and boards",
+      "description": null
+    },
+    {
+      "id": "linings.plasterboard",
+      "parent_id": "linings",
+      "name": "Plasterboard",
+      "description": null
+    },
+    {
+      "id": "glass",
+      "parent_id": null,
+      "name": "Glass",
+      "description": null
+    },
+    {
+      "id": "insulation",
+      "parent_id": null,
+      "name": "Insulation",
+      "description": null
+    },
+    {
+      "id": "insulation.mineral-wool",
+      "parent_id": "insulation",
+      "name": "Mineral wool",
+      "description": null
+    },
+    {
+      "id": "timber",
+      "parent_id": null,
+      "name": "Timber",
+      "description": null
+    },
+    {
+      "id": "timber.sawn",
+      "parent_id": "timber",
+      "name": "Sawn timber",
+      "description": null
+    },
+    {
+      "id": "timber.engineered",
+      "parent_id": "timber",
+      "name": "Engineered timber",
+      "description": null
+    },
+    {
+      "id": "pavements",
+      "parent_id": null,
+      "name": "Pavements",
+      "description": null
+    },
+    {
+      "id": "pavements.asphalt",
+      "parent_id": "pavements",
+      "name": "Asphalt",
+      "description": null
+    }
+  ],
+  "material": [
+    {
+      "id": "concrete-ready-mix-32mpa",
+      "name": "Ready-mix concrete, 32 MPa",
+      "category_id": "concrete.ready-mix",
+      "functional_unit": "m3",
+      "description": "Normal-class ready-mix concrete, 32 MPa characteristic strength, any binder."
+    },
+    {
+      "id": "concrete-ready-mix-40mpa",
+      "name": "Ready-mix concrete, 40 MPa",
+      "category_id": "concrete.ready-mix",
+      "functional_unit": "m3",
+      "description": "Normal-class ready-mix concrete, 40 MPa characteristic strength, any binder."
+    },
+    {
+      "id": "cement-general-purpose",
+      "name": "General purpose cement (Type GP)",
+      "category_id": "binders.cement",
+      "functional_unit": "kg",
+      "description": "Portland cement to AS 3972 Type GP."
+    },
+    {
+      "id": "steel-reinforcing-bar",
+      "name": "Steel reinforcing bar",
+      "category_id": "metals.steel",
+      "functional_unit": "kg",
+      "description": "Deformed reinforcing bar to AS/NZS 4671, e.g. D500N."
+    },
+    {
+      "id": "steel-hot-rolled-section",
+      "name": "Structural steel, hot-rolled section",
+      "category_id": "metals.steel",
+      "functional_unit": "kg",
+      "description": "Hot-rolled structural sections (UB, UC, PFC, angles) to AS/NZS 3679.1."
+    },
+    {
+      "id": "steel-sheet-coated-painted",
+      "name": "Steel sheet, metallic-coated and pre-painted",
+      "category_id": "metals.steel",
+      "functional_unit": "kg",
+      "description": "Zinc-aluminium coated, pre-painted steel sheet for roofing and cladding."
+    },
+    {
+      "id": "aluminium-extrusion",
+      "name": "Aluminium extrusion",
+      "category_id": "metals.aluminium",
+      "functional_unit": "kg",
+      "description": "Extruded aluminium profile, mill finish, for windows, facades and framing."
+    },
+    {
+      "id": "brick-clay-fired",
+      "name": "Clay brick, fired",
+      "category_id": "masonry.clay",
+      "functional_unit": "kg",
+      "description": "Extruded or pressed fired clay brick."
+    },
+    {
+      "id": "block-concrete-masonry",
+      "name": "Concrete masonry block",
+      "category_id": "masonry.concrete",
+      "functional_unit": "kg",
+      "description": "Hollow dense-weight concrete masonry unit."
+    },
+    {
+      "id": "plasterboard-10mm",
+      "name": "Plasterboard, 10 mm standard",
+      "category_id": "linings.plasterboard",
+      "functional_unit": "m2",
+      "description": "Standard gypsum plasterboard, 10 mm thick."
+    },
+    {
+      "id": "glass-float-clear",
+      "name": "Float glass, clear",
+      "category_id": "glass",
+      "functional_unit": "kg",
+      "description": "Clear annealed float glass, unprocessed."
+    },
+    {
+      "id": "insulation-glasswool-batt-r2-5",
+      "name": "Glasswool batt, R2.5",
+      "category_id": "insulation.mineral-wool",
+      "functional_unit": "m2",
+      "description": "Glasswool wall batt with thermal resistance R2.5 (approx. 90 mm)."
+    },
+    {
+      "id": "timber-softwood-sawn-kd",
+      "name": "Sawn softwood, kiln-dried",
+      "category_id": "timber.sawn",
+      "functional_unit": "m3",
+      "description": "Kiln-dried sawn plantation softwood, e.g. MGP10 radiata pine."
+    },
+    {
+      "id": "timber-glulam",
+      "name": "Glued laminated timber (glulam)",
+      "category_id": "timber.engineered",
+      "functional_unit": "m3",
+      "description": "Glued laminated timber to AS/NZS 1328."
+    },
+    {
+      "id": "asphalt-dense-graded",
+      "name": "Asphalt, dense graded",
+      "category_id": "pavements.asphalt",
+      "functional_unit": "kg",
+      "description": "Hot-mix dense-graded asphalt, e.g. AC14."
+    }
+  ],
+  "manufacturer": [
+    {
+      "id": "mfr-example-readymix",
+      "name": "Example Readymix Pty Ltd",
+      "abn": null,
+      "country_code": "AU",
+      "website": null
+    },
+    {
+      "id": "mfr-example-cement",
+      "name": "Example Cement Pty Ltd",
+      "abn": null,
+      "country_code": "AU",
+      "website": null
+    },
+    {
+      "id": "mfr-example-reo",
+      "name": "Example Reinforcing Pty Ltd",
+      "abn": null,
+      "country_code": "AU",
+      "website": null
+    },
+    {
+      "id": "mfr-example-steel",
+      "name": "Example Steel Co Pty Ltd",
+      "abn": null,
+      "country_code": "AU",
+      "website": null
+    },
+    {
+      "id": "mfr-example-clay",
+      "name": "Example Clay Products Pty Ltd",
+      "abn": null,
+      "country_code": "AU",
+      "website": null
+    },
+    {
+      "id": "mfr-example-gypsum",
+      "name": "Example Gypsum Pty Ltd",
+      "abn": null,
+      "country_code": "AU",
+      "website": null
+    },
+    {
+      "id": "mfr-example-insulation",
+      "name": "Example Insulation Pty Ltd",
+      "abn": null,
+      "country_code": "AU",
+      "website": null
+    },
+    {
+      "id": "mfr-example-timber",
+      "name": "Example Engineered Timber Pty Ltd",
+      "abn": null,
+      "country_code": "AU",
+      "website": null
+    }
+  ],
+  "product": [
+    {
+      "id": "prd-readymix-n32-std",
+      "material_id": "concrete-ready-mix-32mpa",
+      "manufacturer_id": "mfr-example-readymix",
+      "name": "N32 standard mix",
+      "product_code": "N32-20-100",
+      "description": null
+    },
+    {
+      "id": "prd-readymix-n32-lc",
+      "material_id": "concrete-ready-mix-32mpa",
+      "manufacturer_id": "mfr-example-readymix",
+      "name": "N32 low-carbon mix (40% SCM)",
+      "product_code": "N32-20-100-LC40",
+      "description": "32 MPa mix with 40% of cement replaced by fly ash and slag."
+    },
+    {
+      "id": "prd-readymix-n40-std",
+      "material_id": "concrete-ready-mix-40mpa",
+      "manufacturer_id": "mfr-example-readymix",
+      "name": "N40 standard mix",
+      "product_code": "N40-20-80",
+      "description": null
+    },
+    {
+      "id": "prd-cement-gp",
+      "material_id": "cement-general-purpose",
+      "manufacturer_id": "mfr-example-cement",
+      "name": "GP cement, bulk",
+      "product_code": "GP-BULK",
+      "description": null
+    },
+    {
+      "id": "prd-reo-d500n",
+      "material_id": "steel-reinforcing-bar",
+      "manufacturer_id": "mfr-example-reo",
+      "name": "D500N reinforcing bar (EAF route)",
+      "product_code": "D500N",
+      "description": null
+    },
+    {
+      "id": "prd-steel-hot-rolled",
+      "material_id": "steel-hot-rolled-section",
+      "manufacturer_id": "mfr-example-steel",
+      "name": "Hot-rolled structural sections",
+      "product_code": "HRS-300",
+      "description": null
+    },
+    {
+      "id": "prd-steel-sheet-042",
+      "material_id": "steel-sheet-coated-painted",
+      "manufacturer_id": "mfr-example-steel",
+      "name": "Pre-painted Zn-Al coated sheet, 0.42 mm BMT",
+      "product_code": "PP-ZA-042",
+      "description": null
+    },
+    {
+      "id": "prd-brick-std",
+      "material_id": "brick-clay-fired",
+      "manufacturer_id": "mfr-example-clay",
+      "name": "Standard extruded brick 230x110x76",
+      "product_code": "STD-76",
+      "description": null
+    },
+    {
+      "id": "prd-plasterboard-10",
+      "material_id": "plasterboard-10mm",
+      "manufacturer_id": "mfr-example-gypsum",
+      "name": "Standard plasterboard 10 mm",
+      "product_code": "SPB-10",
+      "description": null
+    },
+    {
+      "id": "prd-glasswool-r25",
+      "material_id": "insulation-glasswool-batt-r2-5",
+      "manufacturer_id": "mfr-example-insulation",
+      "name": "Glasswool wall batt R2.5",
+      "product_code": "GW-WB-R25",
+      "description": null
+    },
+    {
+      "id": "prd-glulam-gl18",
+      "material_id": "timber-glulam",
+      "manufacturer_id": "mfr-example-timber",
+      "name": "GL18 glulam, radiata pine",
+      "product_code": "GL18",
+      "description": null
+    }
+  ],
+  "data_source": [
+    {
+      "id": "epd-australasia",
+      "source_type": "EPD",
+      "name": "EPD Australasia",
+      "publisher": "EPD Australasia Ltd",
+      "url": "https://epd-australasia.com",
+      "licence": "Set by each EPD owner; documents are publicly accessible",
+      "redistribution": "unknown",
+      "notes": null
+    },
+    {
+      "id": "pcf-example-steel",
+      "source_type": "PCF",
+      "name": "Example Steel Co product carbon footprints",
+      "publisher": "Example Steel Co Pty Ltd",
+      "url": null,
+      "licence": null,
+      "redistribution": "unknown",
+      "notes": "Fictional manufacturer used in the illustrative sample dataset."
+    },
+    {
+      "id": "pcf-example-insulation",
+      "source_type": "PCF",
+      "name": "Example Insulation product carbon footprints",
+      "publisher": "Example Insulation Pty Ltd",
+      "url": null,
+      "licence": null,
+      "redistribution": "unknown",
+      "notes": "Fictional manufacturer used in the illustrative sample dataset."
+    },
+    {
+      "id": "nabers",
+      "source_type": "NABERS",
+      "name": "NABERS embodied emissions materials data",
+      "publisher": "NABERS (NSW Government)",
+      "url": "https://www.nabers.gov.au",
+      "licence": null,
+      "redistribution": "unknown",
+      "notes": null
+    },
+    {
+      "id": "auslci",
+      "source_type": "AUSLCI",
+      "name": "AusLCI",
+      "publisher": "Australian Life Cycle Assessment Society (ALCAS)",
+      "url": "https://www.auslci.com.au",
+      "licence": null,
+      "redistribution": "unknown",
+      "notes": null
+    },
+    {
+      "id": "ecoinvent",
+      "source_type": "ECOINVENT",
+      "name": "ecoinvent",
+      "publisher": "ecoinvent Association",
+      "url": "https://ecoinvent.org",
+      "licence": "Commercial end-user licence",
+      "redistribution": "restricted",
+      "notes": "Licence restricts publishing inventory data and derived LCIA results; store references, not values, in an open release."
+    }
+  ],
+  "source_document": [
+    {
+      "id": "doc-epd-0001",
+      "data_source_id": "epd-australasia",
+      "external_id": "EPD-EXAMPLE-0001",
+      "title": "EPD: Example Readymix concrete, Victorian plants",
+      "version": "1.1",
+      "standard": "EN 15804:2012+A2:2019",
+      "pcr": "PCR 2019:14 Construction products + c-PCR-003 Concrete",
+      "third_party_verified": true,
+      "publication_date": "2024-03-15",
+      "valid_from": "2024-03-15",
+      "valid_until": "2029-03-14",
+      "url": "https://example.org/registry-sample/EPD-EXAMPLE-0001",
+      "retrieved_at": "2026-12-01T00:00:00+00:00",
+      "source_attributes": {
+        "plants": [
+          "Example Plant A",
+          "Example Plant B"
+        ],
+        "programme_operator": "EPD Australasia"
+      },
+      "notes": "ILLUSTRATIVE SAMPLE: not a real published document. Values are indicative only."
+    },
+    {
+      "id": "doc-epd-0002",
+      "data_source_id": "epd-australasia",
+      "external_id": "EPD-EXAMPLE-0002",
+      "title": "EPD: Example Readymix concrete, NSW plants",
+      "version": "1.0",
+      "standard": "EN 15804:2012+A2:2019",
+      "pcr": "PCR 2019:14 Construction products + c-PCR-003 Concrete",
+      "third_party_verified": true,
+      "publication_date": "2025-06-02",
+      "valid_from": "2025-06-02",
+      "valid_until": "2030-06-01",
+      "url": "https://example.org/registry-sample/EPD-EXAMPLE-0002",
+      "retrieved_at": "2026-12-01T00:00:00+00:00",
+      "source_attributes": {},
+      "notes": "ILLUSTRATIVE SAMPLE: not a real published document. Values are indicative only."
+    },
+    {
+      "id": "doc-epd-0003",
+      "data_source_id": "epd-australasia",
+      "external_id": "EPD-EXAMPLE-0003",
+      "title": "EPD: Example Cement GP cement",
+      "version": "2.0",
+      "standard": "EN 15804:2012+A2:2019",
+      "pcr": "PCR 2019:14 Construction products + c-PCR-001 Cement",
+      "third_party_verified": true,
+      "publication_date": "2023-11-20",
+      "valid_from": "2023-11-20",
+      "valid_until": "2028-11-19",
+      "url": "https://example.org/registry-sample/EPD-EXAMPLE-0003",
+      "retrieved_at": "2026-12-01T00:00:00+00:00",
+      "source_attributes": {},
+      "notes": "ILLUSTRATIVE SAMPLE: not a real published document. Values are indicative only."
+    },
+    {
+      "id": "doc-epd-0004",
+      "data_source_id": "epd-australasia",
+      "external_id": "EPD-EXAMPLE-0004",
+      "title": "EPD: Example Reinforcing D500N bar",
+      "version": "1.0",
+      "standard": "EN 15804:2012+A2:2019",
+      "pcr": "PCR 2019:14 Construction products",
+      "third_party_verified": true,
+      "publication_date": "2025-02-10",
+      "valid_from": "2025-02-10",
+      "valid_until": "2030-02-09",
+      "url": "https://example.org/registry-sample/EPD-EXAMPLE-0004",
+      "retrieved_at": "2026-12-01T00:00:00+00:00",
+      "source_attributes": {
+        "production_route": "EAF",
+        "recycled_content_pct": 95
+      },
+      "notes": "ILLUSTRATIVE SAMPLE: not a real published document. Values are indicative only."
+    },
+    {
+      "id": "doc-epd-0005",
+      "data_source_id": "epd-australasia",
+      "external_id": "EPD-EXAMPLE-0005",
+      "title": "EPD: Example Steel hot-rolled structural sections",
+      "version": "1.0",
+      "standard": "EN 15804:2012+A1:2013",
+      "pcr": "PCR 2012:01 Construction products and services v2.3",
+      "third_party_verified": true,
+      "publication_date": "2022-02-28",
+      "valid_from": "2022-02-28",
+      "valid_until": "2027-02-27",
+      "url": "https://example.org/registry-sample/EPD-EXAMPLE-0005",
+      "retrieved_at": "2026-12-01T00:00:00+00:00",
+      "source_attributes": {
+        "production_route": "BF-BOF"
+      },
+      "notes": "ILLUSTRATIVE SAMPLE: not a real published document. Values are indicative only."
+    },
+    {
+      "id": "doc-epd-0006",
+      "data_source_id": "epd-australasia",
+      "external_id": "EPD-EXAMPLE-0006",
+      "title": "EPD: Example Clay Products extruded bricks",
+      "version": "1.0",
+      "standard": "EN 15804:2012+A2:2019",
+      "pcr": "PCR 2019:14 Construction products",
+      "third_party_verified": true,
+      "publication_date": "2021-07-01",
+      "valid_from": "2021-07-01",
+      "valid_until": "2026-06-30",
+      "url": "https://example.org/registry-sample/EPD-EXAMPLE-0006",
+      "retrieved_at": "2026-12-01T00:00:00+00:00",
+      "source_attributes": {},
+      "notes": "ILLUSTRATIVE SAMPLE: not a real published document. Values are indicative only."
+    },
+    {
+      "id": "doc-epd-0007",
+      "data_source_id": "epd-australasia",
+      "external_id": "EPD-EXAMPLE-0007",
+      "title": "EPD: Example Gypsum plasterboard range",
+      "version": "1.2",
+      "standard": "EN 15804:2012+A2:2019",
+      "pcr": "PCR 2019:14 Construction products",
+      "third_party_verified": true,
+      "publication_date": "2024-09-30",
+      "valid_from": "2024-09-30",
+      "valid_until": "2029-09-29",
+      "url": "https://example.org/registry-sample/EPD-EXAMPLE-0007",
+      "retrieved_at": "2026-12-01T00:00:00+00:00",
+      "source_attributes": {},
+      "notes": "ILLUSTRATIVE SAMPLE: not a real published document. Values are indicative only."
+    },
+    {
+      "id": "doc-epd-0008",
+      "data_source_id": "epd-australasia",
+      "external_id": "EPD-EXAMPLE-0008",
+      "title": "EPD: Example Engineered Timber glulam",
+      "version": "1.0",
+      "standard": "EN 15804:2012+A2:2019",
+      "pcr": "PCR 2019:14 Construction products + c-PCR-006 Wood",
+      "third_party_verified": true,
+      "publication_date": "2025-04-14",
+      "valid_from": "2025-04-14",
+      "valid_until": "2030-04-13",
+      "url": "https://example.org/registry-sample/EPD-EXAMPLE-0008",
+      "retrieved_at": "2026-12-01T00:00:00+00:00",
+      "source_attributes": {
+        "biogenic_carbon_content_kgC_per_m3": 225
+      },
+      "notes": "ILLUSTRATIVE SAMPLE: not a real published document. Values are indicative only."
+    },
+    {
+      "id": "doc-pcf-0001",
+      "data_source_id": "pcf-example-steel",
+      "external_id": "PCF-EXAMPLE-0001",
+      "title": "PCF: Pre-painted Zn-Al coated steel sheet",
+      "version": "2025",
+      "standard": "ISO 14067:2018",
+      "pcr": null,
+      "third_party_verified": false,
+      "publication_date": "2025-08-01",
+      "valid_from": "2025-08-01",
+      "valid_until": "2027-07-31",
+      "url": "https://example.org/registry-sample/PCF-EXAMPLE-0001",
+      "retrieved_at": "2026-12-01T00:00:00+00:00",
+      "source_attributes": {},
+      "notes": "ILLUSTRATIVE SAMPLE: not a real published document. Values are indicative only."
+    },
+    {
+      "id": "doc-pcf-0002",
+      "data_source_id": "pcf-example-insulation",
+      "external_id": "PCF-EXAMPLE-0002",
+      "title": "PCF: Glasswool wall batts",
+      "version": "1.0",
+      "standard": "ISO 14067:2018",
+      "pcr": null,
+      "third_party_verified": true,
+      "publication_date": "2026-01-20",
+      "valid_from": "2026-01-20",
+      "valid_until": "2029-01-19",
+      "url": "https://example.org/registry-sample/PCF-EXAMPLE-0002",
+      "retrieved_at": "2026-12-01T00:00:00+00:00",
+      "source_attributes": {
+        "verifier": "Example Assurance Pty Ltd"
+      },
+      "notes": "ILLUSTRATIVE SAMPLE: not a real published document. Values are indicative only."
+    },
+    {
+      "id": "doc-nabers-2025",
+      "data_source_id": "nabers",
+      "external_id": "NABERS-EE-MATERIALS-EXAMPLE",
+      "title": "NABERS embodied emissions materials data",
+      "version": "2025.1",
+      "standard": "EN 15804:2012+A2:2019",
+      "pcr": null,
+      "third_party_verified": null,
+      "publication_date": "2025-07-01",
+      "valid_from": "2025-07-01",
+      "valid_until": null,
+      "url": "https://example.org/registry-sample/NABERS-EE-MATERIALS-EXAMPLE",
+      "retrieved_at": "2026-12-01T00:00:00+00:00",
+      "source_attributes": {},
+      "notes": "ILLUSTRATIVE SAMPLE: not a real published document. Values are indicative only."
+    },
+    {
+      "id": "doc-auslci-1-42",
+      "data_source_id": "auslci",
+      "external_id": "AUSLCI-EXAMPLE",
+      "title": "AusLCI database release",
+      "version": "1.42",
+      "standard": "ISO 14044:2006",
+      "pcr": null,
+      "third_party_verified": null,
+      "publication_date": "2024-05-01",
+      "valid_from": "2024-05-01",
+      "valid_until": null,
+      "url": "https://example.org/registry-sample/AUSLCI-EXAMPLE",
+      "retrieved_at": "2026-12-01T00:00:00+00:00",
+      "source_attributes": {},
+      "notes": "ILLUSTRATIVE SAMPLE: not a real published document. Values are indicative only."
+    },
+    {
+      "id": "doc-ecoinvent-3-10",
+      "data_source_id": "ecoinvent",
+      "external_id": "ECOINVENT-EXAMPLE",
+      "title": "ecoinvent database release, cut-off system model",
+      "version": "3.10",
+      "standard": "ISO 14044:2006",
+      "pcr": null,
+      "third_party_verified": null,
+      "publication_date": "2023-11-27",
+      "valid_from": "2023-11-27",
+      "valid_until": null,
+      "url": "https://example.org/registry-sample/ECOINVENT-EXAMPLE",
+      "retrieved_at": "2026-12-01T00:00:00+00:00",
+      "source_attributes": {
+        "system_model": "Allocation, cut-off by classification"
+      },
+      "notes": "ILLUSTRATIVE SAMPLE: not a real published document. Values are indicative only."
+    }
+  ],
+  "carbon_coefficient": [
+    {
+      "id": "coef-0001",
+      "material_id": "concrete-ready-mix-32mpa",
+      "product_id": "prd-readymix-n32-std",
+      "source_document_id": "doc-epd-0001",
+      "source_record_id": "Table 5, mix N32-20-100",
+      "source_record_name": "N32-20-100",
+      "source_url": null,
+      "geography_code": "AU-VIC",
+      "gwp_indicator": "GWP-total",
+      "characterisation_method": "EF 3.1 (EN 15804+A2)",
+      "system_boundary": "cradle-to-gate",
+      "data_specificity": "product",
+      "declared_value": 339,
+      "declared_value_unit": "kgCO2e",
+      "declared_quantity": 1,
+      "declared_unit": "m3",
+      "gwp_value": 339,
+      "unit": "m3",
+      "normalisation_factor": 1,
+      "normalisation_note": null,
+      "status": "active",
+      "source_attributes": {
+        "slump_mm": 100,
+        "max_aggregate_mm": 20
+      },
+      "modules": [
+        "A1",
+        "A2",
+        "A3"
+      ]
+    },
+    {
+      "id": "coef-0002",
+      "material_id": "concrete-ready-mix-32mpa",
+      "product_id": "prd-readymix-n32-lc",
+      "source_document_id": "doc-epd-0001",
+      "source_record_id": "Table 5, mix N32-20-100-LC40",
+      "source_record_name": "N32-20-100-LC40",
+      "source_url": null,
+      "geography_code": "AU-VIC",
+      "gwp_indicator": "GWP-total",
+      "characterisation_method": "EF 3.1 (EN 15804+A2)",
+      "system_boundary": "cradle-to-gate",
+      "data_specificity": "product",
+      "declared_value": 241,
+      "declared_value_unit": "kgCO2e",
+      "declared_quantity": 1,
+      "declared_unit": "m3",
+      "gwp_value": 241,
+      "unit": "m3",
+      "normalisation_factor": 1,
+      "normalisation_note": null,
+      "status": "active",
+      "source_attributes": {
+        "scm_pct": 40
+      },
+      "modules": [
+        "A1",
+        "A2",
+        "A3"
+      ]
+    },
+    {
+      "id": "coef-0003",
+      "material_id": "concrete-ready-mix-32mpa",
+      "product_id": null,
+      "source_document_id": "doc-nabers-2025",
+      "source_record_id": "NABERS-EX-0012",
+      "source_record_name": "Concrete, 32 MPa, Australian average",
+      "source_url": null,
+      "geography_code": "AU",
+      "gwp_indicator": "GWP-total",
+      "characterisation_method": "EF 3.1 (EN 15804+A2)",
+      "system_boundary": "cradle-to-gate",
+      "data_specificity": "industry-average",
+      "declared_value": 364,
+      "declared_value_unit": "kgCO2e",
+      "declared_quantity": 1,
+      "declared_unit": "m3",
+      "gwp_value": 364,
+      "unit": "m3",
+      "normalisation_factor": 1,
+      "normalisation_note": null,
+      "status": "active",
+      "source_attributes": {},
+      "modules": [
+        "A1",
+        "A2",
+        "A3"
+      ]
+    },
+    {
+      "id": "coef-0004",
+      "material_id": "concrete-ready-mix-40mpa",
+      "product_id": "prd-readymix-n40-std",
+      "source_document_id": "doc-epd-0002",
+      "source_record_id": "Table 6, mix N40-20-80",
+      "source_record_name": "N40-20-80",
+      "source_url": null,
+      "geography_code": "AU-NSW",
+      "gwp_indicator": "GWP-total",
+      "characterisation_method": "EF 3.1 (EN 15804+A2)",
+      "system_boundary": "cradle-to-gate",
+      "data_specificity": "product",
+      "declared_value": 398,
+      "declared_value_unit": "kgCO2e",
+      "declared_quantity": 1,
+      "declared_unit": "m3",
+      "gwp_value": 398,
+      "unit": "m3",
+      "normalisation_factor": 1,
+      "normalisation_note": null,
+      "status": "active",
+      "source_attributes": {},
+      "modules": [
+        "A1",
+        "A2",
+        "A3"
+      ]
+    },
+    {
+      "id": "coef-0005",
+      "material_id": "cement-general-purpose",
+      "product_id": "prd-cement-gp",
+      "source_document_id": "doc-epd-0003",
+      "source_record_id": "Table 4, GP cement",
+      "source_record_name": "General Purpose cement",
+      "source_url": null,
+      "geography_code": "AU",
+      "gwp_indicator": "GWP-total",
+      "characterisation_method": "EF 3.1 (EN 15804+A2)",
+      "system_boundary": "cradle-to-gate",
+      "data_specificity": "product",
+      "declared_value": 862,
+      "declared_value_unit": "kgCO2e",
+      "declared_quantity": 1,
+      "declared_unit": "t",
+      "gwp_value": 0.862,
+      "unit": "kg",
+      "normalisation_factor": 0.001,
+      "normalisation_note": "Declared per tonne; divided by 1,000.",
+      "status": "active",
+      "source_attributes": {},
+      "modules": [
+        "A1",
+        "A2",
+        "A3"
+      ]
+    },
+    {
+      "id": "coef-0006",
+      "material_id": "cement-general-purpose",
+      "product_id": null,
+      "source_document_id": "doc-ecoinvent-3-10",
+      "source_record_id": "ei-example-activity-0001",
+      "source_record_name": "cement production, Portland | cement, Portland | RoW",
+      "source_url": null,
+      "geography_code": "RoW",
+      "gwp_indicator": "GWP-total",
+      "characterisation_method": "EF 3.1 (ecoinvent implementation)",
+      "system_boundary": "cradle-to-gate",
+      "data_specificity": "generic",
+      "declared_value": 0.914,
+      "declared_value_unit": "kgCO2e",
+      "declared_quantity": 1,
+      "declared_unit": "kg",
+      "gwp_value": 0.914,
+      "unit": "kg",
+      "normalisation_factor": 1,
+      "normalisation_note": null,
+      "status": "active",
+      "source_attributes": {
+        "fallback_reason": "Illustrates international fallback; Australian EPD exists (coef-0005)."
+      },
+      "modules": [
+        "A1",
+        "A2",
+        "A3"
+      ]
+    },
+    {
+      "id": "coef-0007",
+      "material_id": "steel-reinforcing-bar",
+      "product_id": "prd-reo-d500n",
+      "source_document_id": "doc-epd-0004",
+      "source_record_id": "Table 3, D500N bar",
+      "source_record_name": "D500N reinforcing bar",
+      "source_url": null,
+      "geography_code": "AU",
+      "gwp_indicator": "GWP-total",
+      "characterisation_method": "EF 3.1 (EN 15804+A2)",
+      "system_boundary": "cradle-to-gate",
+      "data_specificity": "product",
+      "declared_value": 1.24,
+      "declared_value_unit": "tCO2e",
+      "declared_quantity": 1,
+      "declared_unit": "t",
+      "gwp_value": 1.24,
+      "unit": "kg",
+      "normalisation_factor": 0.001,
+      "normalisation_note": "Declared as tCO2e per tonne; x1,000 then divided by 1,000.",
+      "status": "active",
+      "source_attributes": {},
+      "modules": [
+        "A1",
+        "A2",
+        "A3"
+      ]
+    },
+    {
+      "id": "coef-0008",
+      "material_id": "steel-reinforcing-bar",
+      "product_id": null,
+      "source_document_id": "doc-auslci-1-42",
+      "source_record_id": "auslci-example-0101",
+      "source_record_name": "Reinforcing steel, at plant/AU",
+      "source_url": null,
+      "geography_code": "AU",
+      "gwp_indicator": "GWP-GHG",
+      "characterisation_method": "IPCC AR5 GWP100",
+      "system_boundary": "cradle-to-gate",
+      "data_specificity": "industry-average",
+      "declared_value": 1.52,
+      "declared_value_unit": "kgCO2e",
+      "declared_quantity": 1,
+      "declared_unit": "kg",
+      "gwp_value": 1.52,
+      "unit": "kg",
+      "normalisation_factor": 1,
+      "normalisation_note": null,
+      "status": "active",
+      "source_attributes": {},
+      "modules": [
+        "A1",
+        "A2",
+        "A3"
+      ]
+    },
+    {
+      "id": "coef-0009",
+      "material_id": "steel-hot-rolled-section",
+      "product_id": "prd-steel-hot-rolled",
+      "source_document_id": "doc-epd-0005",
+      "source_record_id": "Table 8, average of sections",
+      "source_record_name": "Hot-rolled structural sections",
+      "source_url": null,
+      "geography_code": "AU",
+      "gwp_indicator": "GWP",
+      "characterisation_method": "CML-IA baseline (EN 15804+A1)",
+      "system_boundary": "cradle-to-gate",
+      "data_specificity": "manufacturer-average",
+      "declared_value": 2.63,
+      "declared_value_unit": "tCO2e",
+      "declared_quantity": 1,
+      "declared_unit": "t",
+      "gwp_value": 2.63,
+      "unit": "kg",
+      "normalisation_factor": 0.001,
+      "normalisation_note": "Declared as tCO2e per tonne.",
+      "status": "active",
+      "source_attributes": {},
+      "modules": [
+        "A1",
+        "A2",
+        "A3"
+      ]
+    },
+    {
+      "id": "coef-0010",
+      "material_id": "steel-sheet-coated-painted",
+      "product_id": "prd-steel-sheet-042",
+      "source_document_id": "doc-pcf-0001",
+      "source_record_id": "Section 4.2",
+      "source_record_name": "Pre-painted Zn-Al coated sheet 0.42 BMT",
+      "source_url": null,
+      "geography_code": "AU",
+      "gwp_indicator": "GWP-GHG",
+      "characterisation_method": "IPCC AR6 GWP100",
+      "system_boundary": "cradle-to-gate",
+      "data_specificity": "product",
+      "declared_value": 2980,
+      "declared_value_unit": "kgCO2e",
+      "declared_quantity": 1,
+      "declared_unit": "t",
+      "gwp_value": 2.98,
+      "unit": "kg",
+      "normalisation_factor": 0.001,
+      "normalisation_note": "Declared per tonne.",
+      "status": "active",
+      "source_attributes": {},
+      "modules": [
+        "A1",
+        "A2",
+        "A3"
+      ]
+    },
+    {
+      "id": "coef-0011",
+      "material_id": "aluminium-extrusion",
+      "product_id": null,
+      "source_document_id": "doc-nabers-2025",
+      "source_record_id": "NABERS-EX-0031",
+      "source_record_name": "Aluminium extrusion, Australian average",
+      "source_url": null,
+      "geography_code": "AU",
+      "gwp_indicator": "GWP-total",
+      "characterisation_method": "EF 3.1 (EN 15804+A2)",
+      "system_boundary": "cradle-to-gate",
+      "data_specificity": "industry-average",
+      "declared_value": 14.8,
+      "declared_value_unit": "kgCO2e",
+      "declared_quantity": 1,
+      "declared_unit": "kg",
+      "gwp_value": 14.8,
+      "unit": "kg",
+      "normalisation_factor": 1,
+      "normalisation_note": null,
+      "status": "active",
+      "source_attributes": {},
+      "modules": [
+        "A1",
+        "A2",
+        "A3"
+      ]
+    },
+    {
+      "id": "coef-0012",
+      "material_id": "aluminium-extrusion",
+      "product_id": null,
+      "source_document_id": "doc-ecoinvent-3-10",
+      "source_record_id": "ei-example-activity-0002",
+      "source_record_name": "aluminium extrusion profile, aggregated | GLO",
+      "source_url": null,
+      "geography_code": "GLO",
+      "gwp_indicator": "GWP-total",
+      "characterisation_method": "EF 3.1 (ecoinvent implementation)",
+      "system_boundary": "cradle-to-gate",
+      "data_specificity": "generic",
+      "declared_value": 10.9,
+      "declared_value_unit": "kgCO2e",
+      "declared_quantity": 1,
+      "declared_unit": "kg",
+      "gwp_value": 10.9,
+      "unit": "kg",
+      "normalisation_factor": 1,
+      "normalisation_note": null,
+      "status": "active",
+      "source_attributes": {
+        "fallback_reason": "Illustrates international fallback; Australian data exists (coef-0011)."
+      },
+      "modules": [
+        "A1",
+        "A2",
+        "A3"
+      ]
+    },
+    {
+      "id": "coef-0013",
+      "material_id": "brick-clay-fired",
+      "product_id": "prd-brick-std",
+      "source_document_id": "doc-epd-0006",
+      "source_record_id": "Table 4, per brick",
+      "source_record_name": "Standard extruded brick 230x110x76",
+      "source_url": null,
+      "geography_code": "AU-VIC",
+      "gwp_indicator": "GWP-total",
+      "characterisation_method": "EF 3.1 (EN 15804+A2)",
+      "system_boundary": "cradle-to-gate",
+      "data_specificity": "product",
+      "declared_value": 0.77,
+      "declared_value_unit": "kgCO2e",
+      "declared_quantity": 1,
+      "declared_unit": "piece",
+      "gwp_value": 0.22,
+      "unit": "kg",
+      "normalisation_factor": 0.2857142857142857,
+      "normalisation_note": "Declared per brick; brick mass 3.5 kg from EPD product description.",
+      "status": "active",
+      "source_attributes": {},
+      "modules": [
+        "A1",
+        "A2",
+        "A3"
+      ]
+    },
+    {
+      "id": "coef-0014",
+      "material_id": "block-concrete-masonry",
+      "product_id": null,
+      "source_document_id": "doc-auslci-1-42",
+      "source_record_id": "auslci-example-0144",
+      "source_record_name": "Concrete block, at plant/AU",
+      "source_url": null,
+      "geography_code": "AU",
+      "gwp_indicator": "GWP-GHG",
+      "characterisation_method": "IPCC AR5 GWP100",
+      "system_boundary": "cradle-to-gate",
+      "data_specificity": "industry-average",
+      "declared_value": 0.118,
+      "declared_value_unit": "kgCO2e",
+      "declared_quantity": 1,
+      "declared_unit": "kg",
+      "gwp_value": 0.118,
+      "unit": "kg",
+      "normalisation_factor": 1,
+      "normalisation_note": null,
+      "status": "active",
+      "source_attributes": {},
+      "modules": [
+        "A1",
+        "A2",
+        "A3"
+      ]
+    },
+    {
+      "id": "coef-0015",
+      "material_id": "plasterboard-10mm",
+      "product_id": "prd-plasterboard-10",
+      "source_document_id": "doc-epd-0007",
+      "source_record_id": "Table 6, 10 mm standard",
+      "source_record_name": "Standard plasterboard 10 mm",
+      "source_url": null,
+      "geography_code": "AU",
+      "gwp_indicator": "GWP-total",
+      "characterisation_method": "EF 3.1 (EN 15804+A2)",
+      "system_boundary": "cradle-to-gate",
+      "data_specificity": "product",
+      "declared_value": 2.36,
+      "declared_value_unit": "kgCO2e",
+      "declared_quantity": 1,
+      "declared_unit": "m2",
+      "gwp_value": 2.36,
+      "unit": "m2",
+      "normalisation_factor": 1,
+      "normalisation_note": null,
+      "status": "active",
+      "source_attributes": {},
+      "modules": [
+        "A1",
+        "A2",
+        "A3"
+      ]
+    },
+    {
+      "id": "coef-0016",
+      "material_id": "glass-float-clear",
+      "product_id": null,
+      "source_document_id": "doc-nabers-2025",
+      "source_record_id": "NABERS-EX-0047",
+      "source_record_name": "Float glass, clear",
+      "source_url": null,
+      "geography_code": "AU",
+      "gwp_indicator": "GWP-total",
+      "characterisation_method": "EF 3.1 (EN 15804+A2)",
+      "system_boundary": "cradle-to-gate",
+      "data_specificity": "industry-average",
+      "declared_value": 1.36,
+      "declared_value_unit": "kgCO2e",
+      "declared_quantity": 1,
+      "declared_unit": "kg",
+      "gwp_value": 1.36,
+      "unit": "kg",
+      "normalisation_factor": 1,
+      "normalisation_note": null,
+      "status": "active",
+      "source_attributes": {},
+      "modules": [
+        "A1",
+        "A2",
+        "A3"
+      ]
+    },
+    {
+      "id": "coef-0017",
+      "material_id": "insulation-glasswool-batt-r2-5",
+      "product_id": "prd-glasswool-r25",
+      "source_document_id": "doc-pcf-0002",
+      "source_record_id": "Table 2, R2.5 wall batt",
+      "source_record_name": "Glasswool wall batt R2.5 90 mm",
+      "source_url": null,
+      "geography_code": "AU",
+      "gwp_indicator": "GWP-GHG",
+      "characterisation_method": "IPCC AR6 GWP100",
+      "system_boundary": "cradle-to-gate",
+      "data_specificity": "product",
+      "declared_value": 1.52,
+      "declared_value_unit": "kgCO2e",
+      "declared_quantity": 1,
+      "declared_unit": "m2",
+      "gwp_value": 1.52,
+      "unit": "m2",
+      "normalisation_factor": 1,
+      "normalisation_note": null,
+      "status": "active",
+      "source_attributes": {
+        "thickness_mm": 90,
+        "r_value": 2.5
+      },
+      "modules": [
+        "A1",
+        "A2",
+        "A3"
+      ]
+    },
+    {
+      "id": "coef-0018",
+      "material_id": "timber-softwood-sawn-kd",
+      "product_id": null,
+      "source_document_id": "doc-auslci-1-42",
+      "source_record_id": "auslci-example-0210",
+      "source_record_name": "Sawn softwood, kiln dried, at mill/AU",
+      "source_url": null,
+      "geography_code": "AU",
+      "gwp_indicator": "GWP-GHG",
+      "characterisation_method": "IPCC AR5 GWP100",
+      "system_boundary": "cradle-to-gate",
+      "data_specificity": "industry-average",
+      "declared_value": 128,
+      "declared_value_unit": "kgCO2e",
+      "declared_quantity": 1,
+      "declared_unit": "m3",
+      "gwp_value": 128,
+      "unit": "m3",
+      "normalisation_factor": 1,
+      "normalisation_note": null,
+      "status": "active",
+      "source_attributes": {
+        "moisture_content_pct": 12
+      },
+      "modules": [
+        "A1",
+        "A2",
+        "A3"
+      ]
+    },
+    {
+      "id": "coef-0019",
+      "material_id": "timber-glulam",
+      "product_id": "prd-glulam-gl18",
+      "source_document_id": "doc-epd-0008",
+      "source_record_id": "Table 7, GL18",
+      "source_record_name": "GL18 glulam",
+      "source_url": null,
+      "geography_code": "AU",
+      "gwp_indicator": "GWP-total",
+      "characterisation_method": "EF 3.1 (EN 15804+A2)",
+      "system_boundary": "cradle-to-gate",
+      "data_specificity": "product",
+      "declared_value": -598,
+      "declared_value_unit": "kgCO2e",
+      "declared_quantity": 1,
+      "declared_unit": "m3",
+      "gwp_value": -598,
+      "unit": "m3",
+      "normalisation_factor": 1,
+      "normalisation_note": "Negative: includes biogenic carbon stored in the timber (released again in C3/C4).",
+      "status": "active",
+      "source_attributes": {},
+      "modules": [
+        "A1",
+        "A2",
+        "A3"
+      ]
+    },
+    {
+      "id": "coef-0020",
+      "material_id": "asphalt-dense-graded",
+      "product_id": null,
+      "source_document_id": "doc-auslci-1-42",
+      "source_record_id": "auslci-example-0302",
+      "source_record_name": "Asphalt, dense graded, at plant/AU",
+      "source_url": null,
+      "geography_code": "AU",
+      "gwp_indicator": "GWP-GHG",
+      "characterisation_method": "IPCC AR5 GWP100",
+      "system_boundary": "cradle-to-gate",
+      "data_specificity": "industry-average",
+      "declared_value": 52,
+      "declared_value_unit": "kgCO2e",
+      "declared_quantity": 1,
+      "declared_unit": "t",
+      "gwp_value": 0.052,
+      "unit": "kg",
+      "normalisation_factor": 0.001,
+      "normalisation_note": "Declared per tonne.",
+      "status": "active",
+      "source_attributes": {},
+      "modules": [
+        "A1",
+        "A2",
+        "A3"
+      ]
+    }
+  ]
+}

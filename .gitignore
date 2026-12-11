@@ -1,0 +1,17 @@
+# OS and editor files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Python
+__pycache__/
+.venv/
+venv/
+
+# Local environment and secrets
+.env
+.env.*
+
+# Local PostgreSQL data directories
+pgdata/
