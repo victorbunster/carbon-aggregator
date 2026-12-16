@@ -4,9 +4,9 @@ An open-source registry of **embodied carbon coefficients for Australian constru
 
 Carbon Aggregator collects Global Warming Potential (GWP) figures for construction materials and products from several sources. It keeps each figure separate, together with its provenance, and puts them in one consistent structure. Other applications, such as architectural carbon calculators and BIM tools, can then use the data programmatically.
 
-> **Project status: database (Stage 2).** The data model is implemented as a Supabase (PostgreSQL) database, built entirely from SQL migrations and a seed of illustrative sample data. There is no application, custom API or ingestion pipeline yet.
+> **Project status: selection engine and API (Stages 3–4).** The registry is a Supabase (PostgreSQL) database built entirely from SQL migrations and a seed of illustrative sample data. It chooses a coefficient for a project with documented, explainable rules, and serves everything through a read-only, versioned REST API. There is no real data or ingestion pipeline yet.
 
-**▶ [Try the interactive demo](https://victorbunster.github.io/carbon-aggregator/demo/)**. It builds the database from the real migrations and seed, in PostgreSQL running inside your browser. You can browse materials, compare sources, change the selection rule, try a simple carbon calculator and run SQL queries. Nothing needs to be installed.
+**▶ [Try the interactive demo](https://victorbunster.github.io/carbon-aggregator/demo/)**. It builds the database from the real migrations and seed, in PostgreSQL running inside your browser. You can set a project's location and date, see which dataset the selection engine picks and why, choose a specific product instead, try a simple carbon calculator and run SQL queries. Nothing needs to be installed.
 
 ---
 
@@ -38,20 +38,25 @@ carbon_aggregator/
 ├── docs/
 │   ├── data-model.md          Data model: entities, relationships, JSON examples,
 │                              sample dataset, assumptions and limitations
+│   ├── selection-rules.md     How one coefficient is chosen, with worked examples
+│   ├── api.md                 REST API reference, curl and JavaScript examples
 │   └── prompts/               Implementation briefs for roadmap stages 3-7
 ├── sample_data/
-│   ├── sample_registry.json   20 illustrative coefficient records as JSON (generated)
-│   └── coefficients_flat.csv  The same 20 records, one flat row each (generated)
+│   ├── sample_registry.json   24 illustrative coefficient records as JSON (generated)
+│   └── coefficients_flat.csv  The same 24 records, one flat row each (generated)
 ├── scripts/
 │   └── generate_sample_data.py  Source of truth for the sample data and seed
 ├── supabase/                  The database (see supabase/README.md)
-│   ├── config.toml            Supabase CLI settings
-│   ├── migrations/            Schema, reference data, read-only access (SQL)
+│   ├── config.toml            Supabase CLI settings (exposes the api_v1 schema)
+│   ├── migrations/            Schema, reference data, read-only access,
+│                              selection engine, api_v1 (SQL)
 │   ├── seed.sql               Imports sample_registry.json (generated)
 │   └── examples/queries.sql   Material and dataset retrieval examples
 ├── tests/
 │   ├── check_sample_data.py   Integrity checks on the sample data (no database)
-│   └── db_tests.sql           Database tests: data, constraints, access (PostgreSQL)
+│   ├── db_tests.sql           Database tests: data, constraints, access (PostgreSQL)
+│   ├── selection_tests.sql    Selection engine and API function tests (PostgreSQL)
+│   └── api_tests.py           REST API tests over HTTP (needs running Supabase)
 └── .github/workflows/
     └── tests.yml              Runs all checks on every push and pull request
 ```
@@ -122,7 +127,29 @@ The model keeps three things apart:
 
 Each coefficient stores the value **exactly as the source declared it** and also the **normalised value** in the material's unit. A database constraint keeps the two consistent. Fields that only one source uses are kept verbatim in a JSON column.
 
-Choosing the "best" coefficient for a material is done with a query, not built into the schema. An example that applies the source priority order is in [docs/data-model.md §7](docs/data-model.md#7-selecting-a-coefficient-a-query-not-part-of-the-schema).
+The tables store every dataset and choose none. Choosing one coefficient for a project is the job of the **selection engine**, a set of read-only functions: it keeps only datasets compatible with the project (indicator, life-cycle modules, validity date, location), then prefers the most local data, then the source priority order, then the most conservative value. A designer can choose a specific product (EPD or PCF) instead. Every result says why. See **[docs/selection-rules.md](docs/selection-rules.md)**.
+
+## API
+
+The public API is a versioned schema, `api_v1`, served read-only over REST by Supabase with the project's public key. Full reference: **[docs/api.md](docs/api.md)**.
+
+| Endpoint | REST URL |
+|---|---|
+| `GET /materials` | `/rest/v1/rpc/search_materials?q=&category=&functional_unit=` |
+| `GET /materials/{id}/datasets` | `/rest/v1/rpc/material_datasets?material_id={id}` |
+| `GET /materials/{id}/products` | `/rest/v1/rpc/material_products?material_id={id}&location=AU-VIC` |
+| `GET /materials/{id}/factor` | `/rest/v1/rpc/material_factor?material_id={id}&location=AU-VIC` |
+
+```sh
+curl "$SUPABASE_URL/rest/v1/rpc/material_factor?material_id=concrete-ready-mix-32mpa&location=AU-VIC" \
+  -H "apikey: $SUPABASE_ANON_KEY"
+```
+
+```js
+const registry = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, { db: { schema: "api_v1" } });
+const { data } = await registry.rpc("material_factor", { material_id: "concrete-ready-mix-32mpa", location: "AU-VIC" }, { get: true });
+// data.selected.gwp_value, data.selected.gwp_unit, data.reason.summary
+```
 
 See **[docs/data-model.md](docs/data-model.md)** for the full design.
 
@@ -146,6 +173,13 @@ for f in supabase/migrations/*.sql supabase/seed.sql; do
 done
 ```
 
+With Supabase running, the API is at `http://127.0.0.1:54321/rest/v1/` (the keys are printed by `supabase start`). In SQL, the selected coefficient for every material on a Victorian project:
+
+```sql
+SELECT m.id, f -> 'selected' ->> 'gwp_value' AS gwp_value, f -> 'reason' ->> 'summary' AS reason
+FROM material m, api_v1.material_factor(m.id, location => 'AU-VIC') f;
+```
+
 To list every dataset with its provenance:
 
 ```sql
@@ -159,7 +193,7 @@ More examples are in [supabase/examples/queries.sql](supabase/examples/queries.s
 
 ## Sample data
 
-The sample dataset has 15 materials and 20 coefficients, drawn from all five source types: 9 EPD, 2 PCF, 3 NABERS, 4 AusLCI and 2 custom. The materials include concrete, cement, steel, aluminium, masonry, plasterboard, glass, insulation, timber and asphalt.
+The sample dataset has 15 materials and 24 coefficients, drawn from all five source types: 12 EPD, 2 PCF, 4 NABERS, 4 AusLCI and 2 custom. It includes the cases the selection rules must handle: several product EPDs for one material, state-only data, an expired EPD, international fallbacks, different indicators and an end-of-life (C1–C4) value. The materials include concrete, cement, steel, aluminium, masonry, plasterboard, glass, insulation, timber and asphalt.
 
 > ⚠️ **The sample data is illustrative only.** Manufacturers, products, EPD numbers, record identifiers and document URLs are **fictional**. GWP values only indicate typical Australian magnitudes. AusLCI and NABERS release versions are placeholders. **Do not use the sample data for design, procurement or reporting.**
 
@@ -175,8 +209,8 @@ These are the main ones. The full list is in [docs/data-model.md §9](docs/data-
 
 - [x] **1. Data model.** A common structure for materials, carbon coefficients, sources and provenance ([docs/data-model.md](docs/data-model.md)).
 - [x] **2. Database.** Supabase / PostgreSQL built from migrations, with an illustrative sample dataset, a read-only public API and automated tests ([supabase/](supabase/README.md)).
-- [ ] **3. Selection engine.** Apply the EPD → PCF → NABERS → AusLCI → custom priority order, with compatibility checks for GWP indicator, life-cycle modules, unit, validity date and geography. By default it picks the most conservative of equally ranked values; a designer can choose a specific product (EPD or PCF) instead. Every choice is explained.
-- [ ] **4. API.** A stable, versioned API for calculators and BIM tools: search materials, list all of a material's datasets and product options, and get the selected coefficient.
+- [x] **3. Selection engine.** Apply the EPD → PCF → NABERS → AusLCI → custom priority order, with compatibility checks for GWP indicator, life-cycle modules, unit, validity date and geography. By default it picks the most conservative of equally ranked values; a designer can choose a specific product (EPD or PCF) instead. Every choice is explained ([docs/selection-rules.md](docs/selection-rules.md)).
+- [x] **4. API.** A stable, versioned API for calculators and BIM tools: search materials, list all of a material's datasets and product options, and get the selected coefficient ([docs/api.md](docs/api.md)).
 - [ ] **5. Licensing and first real data.** Review the terms of each data source, publish values only where they allow it, and load a small, hand-checked real Australian dataset.
 - [ ] **6. Ingestion.** Python connectors (NABERS, AusLCI, EPDs, PCFs, custom fallback) that write to a private staging area with validation, duplicate detection and an approval step before anything is published.
 - [ ] **7. Administration and maintenance.** Maintainer sign-in, a simple review page, corrections that never overwrite history, scheduled imports with monitoring and expiry alerts, data-quality reports, and mappings to Uniclass, NATSPEC and IFC.
@@ -207,19 +241,25 @@ The integrity checks need only Python:
 python tests/check_sample_data.py
 ```
 
-The database tests need a database built from the migrations and seed (see Quick start). They check the imported data, the documented example selection query, row-level security, duplicate and invalid records that must be rejected, and, on Supabase, that the public API role can read but not write. The script rolls back its own changes.
+The database tests need a database built from the migrations and seed (see Quick start). `db_tests.sql` checks the imported data, row-level security, duplicate and invalid records that must be rejected, and, on Supabase, that the public API role can read `api_v1` but nothing else. `selection_tests.sql` checks every compatibility check and ranking step, designer's choices, errors and the API functions. Both roll back their own changes.
 
 ```sh
 psql -d carbon_aggregator -v ON_ERROR_STOP=1 -q -f tests/db_tests.sql
-# on local Supabase:
-psql postgresql://postgres:postgres@127.0.0.1:54322/postgres -v ON_ERROR_STOP=1 -q -f tests/db_tests.sql
+psql -d carbon_aggregator -v ON_ERROR_STOP=1 -q -f tests/selection_tests.sql
+# on local Supabase, use postgresql://postgres:postgres@127.0.0.1:54322/postgres as the database
 ```
 
-GitHub Actions runs all of these on every push and pull request (`.github/workflows/tests.yml`), on plain PostgreSQL 17 and on the Supabase CLI. It also checks that the generated files are up to date.
+The REST API tests need a running Supabase (`supabase start`) and its anon key:
+
+```sh
+SUPABASE_URL=http://127.0.0.1:54321 SUPABASE_ANON_KEY=<anon key> python tests/api_tests.py
+```
+
+GitHub Actions runs all of these on every push and pull request (`.github/workflows/tests.yml`): the SQL tests on plain PostgreSQL 17, and everything, including the HTTP tests, on the full Supabase stack. It also checks that the generated files are up to date.
 
 ## Contributing
 
-The project is at an early stage. Feedback on the data model is the most useful contribution right now. Please open an issue to discuss changes to entities, fields or the source priority rules.
+The project is at an early stage. Feedback on the data model, the selection rules and the API is the most useful contribution right now. Please open an issue to discuss changes to entities, fields, selection rules or endpoints.
 
 ## Licence
 

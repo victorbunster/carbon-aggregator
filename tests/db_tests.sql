@@ -36,31 +36,19 @@ BEGIN
                                     'expected ' || coalesce(expected, 'NULL') || ', got ' || coalesce(actual, 'NULL'));
 END $$ LANGUAGE plpgsql;
 
--- The example selection query documented in docs/data-model.md section 7.
--- It is documentation, not part of the database; the validity date is fixed
--- so the result does not change over time.
-CREATE TEMP VIEW preferred AS
-SELECT DISTINCT ON (material_id) material_id, coefficient_id
-FROM v_coefficient
-WHERE status = 'active'
-  AND (valid_until IS NULL OR valid_until >= DATE '2026-12-01')
-  AND gwp_indicator = 'GWP-total'
-  AND modules = ARRAY['A1','A2','A3']
-ORDER BY material_id, is_australian DESC, source_priority, publication_date DESC, coefficient_id;
-
 DO $tests$
 BEGIN
 
 -- ---------------------------------------------------------------------------
 -- Seed imported as expected
 -- ---------------------------------------------------------------------------
-PERFORM pg_temp.expect_eq('20 coefficients imported', 'SELECT count(*) FROM carbon_coefficient', '20');
+PERFORM pg_temp.expect_eq('24 coefficients imported', 'SELECT count(*) FROM carbon_coefficient', '24');
 PERFORM pg_temp.expect_eq('15 materials imported', 'SELECT count(*) FROM material', '15');
-PERFORM pg_temp.expect_eq('13 source documents imported', 'SELECT count(*) FROM source_document', '13');
-PERFORM pg_temp.expect_eq('60 module rows imported (20 x A1-A3)', 'SELECT count(*) FROM carbon_coefficient_module', '60');
-PERFORM pg_temp.expect_eq('view returns one row per coefficient', 'SELECT count(*) FROM v_coefficient', '20');
+PERFORM pg_temp.expect_eq('14 source documents imported', 'SELECT count(*) FROM source_document', '14');
+PERFORM pg_temp.expect_eq('73 module rows imported (23 x A1-A3, 1 x C1-C4)', 'SELECT count(*) FROM carbon_coefficient_module', '73');
+PERFORM pg_temp.expect_eq('view returns one row per coefficient', 'SELECT count(*) FROM v_coefficient', '24');
 PERFORM pg_temp.expect_eq('several datasets for one material (32 MPa concrete)',
-  $q$SELECT count(*) FROM carbon_coefficient WHERE material_id = 'concrete-ready-mix-32mpa'$q$, '3');
+  $q$SELECT count(*) FROM carbon_coefficient WHERE material_id = 'concrete-ready-mix-32mpa'$q$, '4');
 PERFORM pg_temp.expect_eq('original declared value kept (rebar: 1.24 tCO2e per t)',
   $q$SELECT declared_value || ' ' || declared_value_unit || ' per ' || declared_quantity || ' ' || declared_unit
      FROM carbon_coefficient WHERE id = 'coef-0007'$q$, '1.24 tCO2e per 1 t');
@@ -68,23 +56,14 @@ PERFORM pg_temp.expect_eq('source attributes kept (EPD production route)',
   $q$SELECT source_attributes ->> 'production_route' FROM source_document WHERE id = 'doc-epd-0004'$q$, 'EAF');
 PERFORM pg_temp.expect_eq('Australian geographies: AU plus 8 states and territories',
   'SELECT count(*) FROM geography WHERE is_australian', '9');
-PERFORM pg_temp.expect_eq('18 of 20 datasets apply in Australia',
-  'SELECT count(*) FROM v_coefficient WHERE is_australian', '18');
+PERFORM pg_temp.expect_eq('22 of 24 datasets apply in Australia',
+  'SELECT count(*) FROM v_coefficient WHERE is_australian', '22');
 PERFORM pg_temp.expect_eq('five source types in priority order',
   $q$SELECT string_agg(code, ' > ' ORDER BY priority_rank) FROM source_type$q$,
   'EPD > PCF > NABERS > AUSLCI > CUSTOM');
 PERFORM pg_temp.expect_eq('brick EPD reported as expired',
   $q$SELECT string_agg(coefficient_id, ',') FROM v_coefficient WHERE valid_until < DATE '2026-12-01'$q$,
   'coef-0013');
-
--- ---------------------------------------------------------------------------
--- Documented example selection query (docs only; view defined above)
--- ---------------------------------------------------------------------------
-PERFORM pg_temp.expect_eq('example selection returns 8 materials', 'SELECT count(*) FROM preferred', '8');
-PERFORM pg_temp.expect_eq('Australian EPD ranks above custom fallback (cement)',
-  $q$SELECT coefficient_id FROM preferred WHERE material_id = 'cement-general-purpose'$q$, 'coef-0005');
-PERFORM pg_temp.expect_eq('Australian NABERS ranks above custom fallback (aluminium)',
-  $q$SELECT coefficient_id FROM preferred WHERE material_id = 'aluminium-extrusion'$q$, 'coef-0011');
 
 -- ---------------------------------------------------------------------------
 -- Access control (Supabase API)
@@ -216,33 +195,55 @@ PERFORM pg_temp.expect_fail('Australian flag inconsistent with geography code',
 END $tests$;
 
 -- ---------------------------------------------------------------------------
--- Supabase API role: anon can read but not write. Runs only where the role
--- exists (Supabase); skipped on plain PostgreSQL.
+-- Supabase API roles: anon reads only through api_v1 and cannot write.
+-- Runs only where the role exists and is set up (Supabase); skipped on plain
+-- PostgreSQL.
 -- ---------------------------------------------------------------------------
 DO $anon$
 DECLARE
-    n int;
+    n_api int;
+    table_blocked boolean;
     write_blocked boolean;
+    engine_blocked boolean;
+    factor jsonb;
 BEGIN
     IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'anon')
-       OR NOT has_table_privilege('anon', 'material', 'SELECT') THEN
+       OR NOT has_schema_privilege('anon', 'api_v1', 'USAGE') THEN
         RAISE NOTICE 'Supabase anon role not set up: API access tests skipped';
         RETURN;
     END IF;
     EXECUTE 'SET LOCAL ROLE anon';
-    SELECT count(*) INTO n FROM material;
+    SELECT count(*) INTO n_api FROM api_v1.materials;
+    factor := api_v1.material_factor('concrete-ready-mix-32mpa', 'AU-VIC', DATE '2026-12-31');
     BEGIN
-        INSERT INTO material (id, name, category_id, functional_unit)
+        PERFORM count(*) FROM public.material;
+        table_blocked := false;
+    EXCEPTION WHEN insufficient_privilege THEN
+        table_blocked := true;
+    END;
+    BEGIN
+        INSERT INTO public.material (id, name, category_id, functional_unit)
         VALUES ('anon-test', 'Anon test', 'metals', 'kg');
         write_blocked := false;
     EXCEPTION WHEN insufficient_privilege THEN
         write_blocked := true;
     END;
+    BEGIN
+        PERFORM selection.select_coefficient('concrete-ready-mix-32mpa');
+        engine_blocked := false;
+    EXCEPTION WHEN insufficient_privilege THEN
+        engine_blocked := true;
+    END;
     EXECUTE 'RESET ROLE';
     INSERT INTO test_result VALUES
-        ('anon (public API) can read materials', n = 15, 'read ' || n || ' rows'),
+        ('anon (public API) can read api_v1.materials', n_api = 15, 'read ' || n_api || ' rows'),
+        ('anon (public API) can call api_v1.material_factor', factor ->> 'status' = 'selected', factor ->> 'status'),
+        ('anon (public API) cannot read the public tables', table_blocked,
+         CASE WHEN table_blocked THEN 'permission denied' ELSE 'read was allowed' END),
         ('anon (public API) cannot insert', write_blocked,
-         CASE WHEN write_blocked THEN 'permission denied' ELSE 'insert was accepted' END);
+         CASE WHEN write_blocked THEN 'permission denied' ELSE 'insert was accepted' END),
+        ('anon (public API) cannot call the selection engine directly', engine_blocked,
+         CASE WHEN engine_blocked THEN 'permission denied' ELSE 'call was allowed' END);
 END
 $anon$;
 

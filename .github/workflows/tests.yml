@@ -62,11 +62,14 @@ jobs:
       - name: Database tests
         run: psql -v ON_ERROR_STOP=1 -q -f tests/db_tests.sql
 
+      - name: Selection engine and API function tests
+        run: psql -v ON_ERROR_STOP=1 -q -f tests/selection_tests.sql
+
       - name: Example queries run
         run: psql -v ON_ERROR_STOP=1 -q -o /dev/null -f supabase/examples/queries.sql
 
   supabase:
-    name: Supabase CLI (db reset)
+    name: Supabase (database and REST API)
     runs-on: ubuntu-latest
     env:
       # Default credentials of the local Supabase development database.
@@ -78,14 +81,31 @@ jobs:
         with:
           version: latest
 
-      - name: Start the local Supabase database
-        run: supabase db start
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
 
-      - name: Rebuild it from the repository (migrations + seed)
-        run: supabase db reset
+      - name: Start Supabase (applies the migrations and loads the seed)
+        run: supabase start
 
-      - name: Database tests (including anon API role)
+      - name: Database tests (including the anon API role)
         run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -q -f tests/db_tests.sql
+
+      - name: Selection engine and API function tests
+        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -q -f tests/selection_tests.sql
+
+      - name: REST API tests (HTTP, with the public key only)
+        run: |
+          supabase status -o env > "$RUNNER_TEMP/supabase.env"
+          set -a; . "$RUNNER_TEMP/supabase.env"; set +a
+          export SUPABASE_URL="$API_URL"
+          export SUPABASE_ANON_KEY="${ANON_KEY:-$PUBLISHABLE_KEY}"
+          python tests/api_tests.py
+
+      - name: Rebuild from the repository (db reset) and retest
+        run: |
+          supabase db reset
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -q -f tests/selection_tests.sql
 
       - name: Example queries run
         run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -q -o /dev/null -f supabase/examples/queries.sql

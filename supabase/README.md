@@ -1,14 +1,16 @@
 # Carbon Aggregator database (Supabase)
 
-This folder holds the registry's database: a Supabase project defined entirely by SQL migrations and a seed file. It implements the Stage 1 data model ([docs/data-model.md](../docs/data-model.md)). Every build of the database comes from these files, so it can be reproduced from the repository at any time.
+This folder holds the registry's database: a Supabase project defined entirely by SQL migrations and a seed file. It implements the Stage 1 data model ([docs/data-model.md](../docs/data-model.md)), the selection engine ([docs/selection-rules.md](../docs/selection-rules.md)) and the public API ([docs/api.md](../docs/api.md)). Every build of the database comes from these files, so it can be reproduced from the repository at any time.
 
 ```
 supabase/
-├── config.toml                 Supabase CLI settings (project id, Postgres 17, seed file)
+├── config.toml                 Supabase CLI settings (Postgres 17, seed file, exposed API schema)
 ├── migrations/
 │   ├── 20261217000000_create_registry_schema.sql      tables, keys, constraints, indexes, view
 │   ├── 20261217000100_insert_reference_data.sql       source types, geographies, modules, indicators
-│   └── 20261217000200_enable_row_level_security.sql   public read-only access
+│   ├── 20261217000200_enable_row_level_security.sql   row-level security, read-only
+│   ├── 20261217000300_create_selection_engine.sql     selection schema: compatibility checks, ranking
+│   └── 20261217000400_create_api_v1.sql               api_v1 schema: the public REST API
 ├── seed.sql                    imports the Stage 1 JSON dataset (generated)
 └── examples/
     └── queries.sql             material and dataset retrieval examples
@@ -29,6 +31,13 @@ The brief asks for three tables: materials, carbon datasets and sources. Each ma
 | **Sources** | `data_source`, `source_document` | Who published a value (EPD programme, NABERS, AusLCI…) and the exact versioned document it came from |
 | Reference | `source_type`, `geography`, `lifecycle_module`, `gwp_indicator` | Controlled lists used by the tables above |
 
+Two more schemas hold no data, only views and functions over these tables:
+
+| Schema | What it holds |
+|---|---|
+| `selection` | The selection engine: chooses one dataset for a project and explains why ([selection-rules.md](../docs/selection-rules.md)). Internal. |
+| `api_v1` | The public API: views and functions served over REST ([api.md](../docs/api.md)). |
+
 ```
 material_category ──< material ──< product >── manufacturer
                          │            ┆ (optional)
@@ -40,17 +49,17 @@ material_category ──< material ──< product >── manufacturer
 ```
 `──<` means one-to-many.
 
-A read-only view, `v_coefficient`, joins these tables into one flat row per dataset, with its material, product, manufacturer, source, version, validity and licence. It is the easiest thing to query, and the natural shape for an API.
+A read-only view, `v_coefficient`, joins these tables into one flat row per dataset, with its material, product, manufacturer, source, version, validity and licence. It is the easiest thing to query in SQL.
 
 ### Requirements and how they are met
 
 | Requirement | How |
 |---|---|
-| Multiple datasets per material | `carbon_coefficient.material_id` is a plain foreign key. A material can have any number of rows, from different sources, products, geographies and indicators. The seed has three for 32 MPa concrete. |
+| Multiple datasets per material | `carbon_coefficient.material_id` is a plain foreign key. A material can have any number of rows, from different sources, products, geographies and indicators. The seed has four for 32 MPa concrete. |
 | Material identity separate from datasets | `material` holds only the identity and its functional unit. All values live in `carbon_coefficient`. |
 | Preserve original source information | Each dataset keeps the value **as declared** (`declared_value`, `declared_value_unit`, `declared_quantity`, `declared_unit`) beside the normalised `gwp_value`. It also keeps `source_record_id` and `source_record_name`, the document's `external_id`, `version`, dates and `url`, and any other source fields verbatim in `source_attributes` (jsonb). |
 | Australian geographic applicability | `geography` lists Australia (`AU`), its eight states and territories (`AU-NSW` … `AU-WA`), and the international codes `GLO` and `RoW`. `is_australian` is enforced to match the code. Every dataset has a `geography_code`. |
-| No selection hierarchy | Nothing chooses a "best" value. The source preference order is stored as data (`source_type.priority_rank`) for a later stage, but no query, view or function uses it. |
+| Selection kept apart from storage | The tables store every dataset and choose none. Choosing is done by the `selection` functions, which only read. The source preference order is data (`source_type.priority_rank`). |
 
 ### Keys and data types
 
@@ -102,13 +111,11 @@ Every foreign key has an index on its first column, which makes the joins and th
 
 ### Access control
 
-Supabase automatically publishes the `public` schema through its REST and GraphQL APIs. The third migration:
+- **Row-level security** is on for every table, with a public read policy and no write policies (third migration).
+- **The API exposes only `api_v1`** ([config.toml](config.toml): `[api] schemas = ["api_v1"]`). The fifth migration grants the API roles (`anon`, `authenticated`) read access to `api_v1` and removes all their privileges on the `public` tables and on the `selection` schema. The `api_v1` views and functions run with their owner's rights, so they can read the tables on the API's behalf.
+- **Nothing can be written through the API.** Data is loaded only through migrations, the seed, or a direct database connection or the secret `service_role` key, which must never be shared.
 
-- turns on **row-level security** for every table;
-- adds a **public read policy** to each table;
-- adds **no write policies**, and revokes the write privileges Supabase gives its `anon` and `authenticated` roles by default.
-
-As a result, anyone with the project's public key can read the registry through the API, but nobody can change it that way. Data is loaded only through migrations, the seed, or the secret `service_role` key, which must never be shared. The view `v_coefficient` uses `security_invoker`, so it follows the same rules.
+As a result, anyone with the project's public key can read the registry through `api_v1`, and nothing else. `v_coefficient` uses `security_invoker` and is for SQL users only.
 
 ---
 
@@ -158,17 +165,21 @@ To stop it: `supabase stop`.
 
    or paste the contents of `supabase/seed.sql` into the dashboard's **SQL Editor** and run it.
 
-4. Optionally, run the tests against it:
+4. Expose the API schema. The hosted project does not read `config.toml`: in the dashboard, under **Project Settings → Data API**, set **Exposed schemas** to `api_v1` only and **Max rows** to 1000. See [docs/api.md](../docs/api.md#setting-up-the-api).
+
+5. Optionally, run the tests against it:
 
    ```sh
    psql "<connection string>" -v ON_ERROR_STOP=1 -q -f tests/db_tests.sql
+   psql "<connection string>" -v ON_ERROR_STOP=1 -q -f tests/selection_tests.sql
+   SUPABASE_URL=https://<project-ref>.supabase.co SUPABASE_ANON_KEY=<anon key> python tests/api_tests.py
    ```
 
-   The tests run inside a transaction that is rolled back, so they leave the data unchanged.
+   The SQL tests run inside a transaction that is rolled back, so they leave the data unchanged. The API tests only read.
 
 ### Option C: plain PostgreSQL (no Supabase)
 
-The migrations also run on any PostgreSQL 15 or later. The Supabase-specific privilege step is skipped automatically.
+The migrations also run on any PostgreSQL 15 or later. The Supabase-specific privilege steps are skipped automatically. There is no REST API without Supabase (or a separate PostgREST), but the `selection` and `api_v1` functions can be called in SQL.
 
 ```sh
 createdb carbon_aggregator
@@ -181,7 +192,7 @@ done
 
 ## Querying the data
 
-[examples/queries.sql](examples/queries.sql) has 12 commented examples. They cover:
+[examples/queries.sql](examples/queries.sql) has 15 commented examples. They cover:
 
 - searching materials by keyword, and browsing the classification;
 - all datasets for one material, with their provenance;
@@ -191,6 +202,7 @@ done
 - datasets valid on a given date;
 - declared values next to normalised values;
 - datasets covering a given module, and the source attributes kept verbatim.
+- the selected coefficient for a project, and why each dataset is or is not eligible.
 
 For example, every dataset for 32 MPa concrete:
 
@@ -201,15 +213,25 @@ FROM v_coefficient
 WHERE material_id = 'concrete-ready-mix-32mpa';
 ```
 
-The same data is available read-only through Supabase's REST API, with no extra code. Use the project URL and its public **anon / publishable** key:
+To choose one dataset for a project, call the selection engine:
+
+```sql
+SELECT api_v1.material_factor('concrete-ready-mix-32mpa', location => 'AU-VIC');
+```
+
+The same data is available read-only through the REST API, using the project URL and its public **anon / publishable** key. Full reference: [docs/api.md](../docs/api.md).
 
 ```sh
-# all materials
-curl "$SUPABASE_URL/rest/v1/material?select=id,name,functional_unit" \
+# search materials
+curl "$SUPABASE_URL/rest/v1/rpc/search_materials?q=concrete" \
   -H "apikey: $SUPABASE_ANON_KEY"
 
 # every dataset for one material
-curl "$SUPABASE_URL/rest/v1/v_coefficient?material_id=eq.concrete-ready-mix-32mpa&select=coefficient_id,gwp_value,gwp_unit,source_type,source_identifier" \
+curl "$SUPABASE_URL/rest/v1/rpc/material_datasets?material_id=concrete-ready-mix-32mpa&select=coefficient_id,gwp_value,gwp_unit,source_type,source_identifier" \
+  -H "apikey: $SUPABASE_ANON_KEY"
+
+# the selected coefficient for a Victorian project
+curl "$SUPABASE_URL/rest/v1/rpc/material_factor?material_id=concrete-ready-mix-32mpa&location=AU-VIC" \
   -H "apikey: $SUPABASE_ANON_KEY"
 ```
 
@@ -219,11 +241,11 @@ curl "$SUPABASE_URL/rest/v1/v_coefficient?material_id=eq.concrete-ready-mix-32mp
 
 - **Never edit a migration that has already been applied.** Add a new one instead: `supabase migration new <short_description>`, write the SQL, then run `supabase db reset` locally to check it.
 - **Sample data:** edit `scripts/generate_sample_data.py`, then run `python scripts/generate_sample_data.py`. This rewrites `sample_data/sample_registry.json`, `sample_data/coefficients_flat.csv` and `seed.sql`. Do not edit those three files by hand.
-- **Tests:** GitHub Actions runs on every push and pull request. It checks that the generated files are up to date, runs the migrations and `tests/db_tests.sql` on PostgreSQL 17, and runs `supabase db reset` with the real Supabase CLI followed by the same tests.
+- **API changes:** `api_v1` changes must be additive (see [docs/api.md](../docs/api.md#versioning)). A change to the selection rules needs a new `rule_version` ([docs/selection-rules.md](../docs/selection-rules.md#7-rule-versions)).
+- **Tests:** GitHub Actions runs on every push and pull request. It checks that the generated files are up to date; runs the migrations, `tests/db_tests.sql` and `tests/selection_tests.sql` on PostgreSQL 17; and starts the full Supabase stack with the CLI, runs the same tests, then calls the REST API over HTTP with `tests/api_tests.py`.
 
 ## Limitations
 
-- **Everything is publicly readable.** That suits the open sample data. Before a source with `redistribution = 'restricted'` is loaded, the read policies need a rule that hides its values.
+- **Everything is publicly readable.** That suits the open sample data. Before a source with `redistribution = 'restricted'` is loaded, the API must withhold its values (`value_withheld`, stage 5).
 - **There is no write path apart from migrations, the seed and the service key.** Ingestion is a later stage.
-- **The selection hierarchy is not implemented.** Consumers get every dataset for a material and must choose for themselves.
 - **One unique key covers a source record, not its module set.** See the note under *Unique constraints*.

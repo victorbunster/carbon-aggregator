@@ -6,8 +6,8 @@ Status: Stage 1 design (the minimum viable data model). Stage 2 implements it as
 |---|---|
 | [supabase/migrations/](../supabase/migrations/) | The schema (tables, keys, constraints, indexes, view), reference data, and access control, as Supabase migrations (PostgreSQL 15+) |
 | [supabase/seed.sql](../supabase/seed.sql) | Imports the sample dataset (the JSON file below) into the database |
-| [sample_data/sample_registry.json](../sample_data/sample_registry.json) | The 20 illustrative coefficient records and their materials, products and sources, as JSON, one array per entity |
-| [sample_data/coefficients_flat.csv](../sample_data/coefficients_flat.csv) | The 20 records flattened, one row each |
+| [sample_data/sample_registry.json](../sample_data/sample_registry.json) | The 24 illustrative coefficient records and their materials, products and sources, as JSON, one array per entity |
+| [sample_data/coefficients_flat.csv](../sample_data/coefficients_flat.csv) | The 24 records flattened, one row each |
 | [scripts/generate_sample_data.py](../scripts/generate_sample_data.py) | Generates the JSON, the CSV and the seed. Edit this, not the generated files |
 | [tests/](../tests/) | Integrity checks on the sample data, and database tests |
 
@@ -51,7 +51,7 @@ The tables fall into three groups:
 
 ### 3.1 Material identity
 
-**`material_category`**: a two-level tree owned by the registry (for example `metals` → `metals.steel`). `parent_id` points to the parent category. The registry uses its own tree so that it does not depend on Uniclass, NATSPEC or similar schemes. A mapping table for those schemes can be added later (see §7).
+**`material_category`**: a two-level tree owned by the registry (for example `metals` → `metals.steel`). `parent_id` points to the parent category. The registry uses its own tree so that it does not depend on Uniclass, NATSPEC or similar schemes. A mapping table for those schemes can be added later (see §9).
 
 **`material`**: the generic material, independent of any dataset. `id` is a stable, human-readable slug (`steel-reinforcing-bar`) and serves as the public API identifier. `functional_unit` (`kg`, `m3` or `m2`) is the unit that every coefficient for this material is normalised to. A composite foreign key, `carbon_coefficient(material_id, unit) → material(id, functional_unit)`, enforces this. As a result, all coefficients for one material can always be compared on unit.
 
@@ -106,7 +106,7 @@ Other fields:
 
 ### 3.4 Read view
 
-`v_coefficient` joins everything into one flat row per coefficient. Its columns match the brief's field list, plus the derived fields `is_australian`, `source_priority` and `is_within_validity`. This view is the shape a future API would serve. It contains no selection policy.
+`v_coefficient` joins everything into one flat row per coefficient. Its columns match the brief's field list, plus the derived fields `is_australian`, `source_priority` and `is_within_validity`. It contains no selection policy. The public API serves a similar view, `api_v1.datasets` ([api.md](api.md)), and choosing one dataset is the job of the selection engine ([selection-rules.md](selection-rules.md)).
 
 ## 4. Relationships and cardinality
 
@@ -247,9 +247,9 @@ The examples below are taken from `sample_data/sample_registry.json`. Together t
   "description": "IPCC GWP100 with biogenic CO2 characterised as zero. Typical of PCFs and LCI database results." }
 ```
 
-## 6. Sample dataset (20 records)
+## 6. Sample dataset (24 records)
 
-The dataset has 15 materials and 20 coefficients from all five source types: 9 EPD, 2 PCF, 3 NABERS, 4 AusLCI and 2 custom. All values are A1–A3 and cradle-to-gate.
+The dataset has 15 materials and 24 coefficients from all five source types: 12 EPD, 2 PCF, 4 NABERS, 4 AusLCI and 2 custom. All values are A1–A3 and cradle-to-gate except record 23 (C1–C4, end of life).
 
 | # | Material | Product / manufacturer | GWP | Indicator | Geo | Source | Version | Valid until |
 |---|---|---|---|---|---|---|---|---|
@@ -273,36 +273,27 @@ The dataset has 15 materials and 20 coefficients from all five source types: 9 E
 | 18 | Sawn softwood, kiln-dried | — (industry average) | 128 kgCO2e/m3 | GWP-GHG | AU | AusLCI | 1.42 | — |
 | 19 | Glulam | GL18 glulam / Example Engineered Timber | −598 kgCO2e/m3 | GWP-total | AU | EPD EPD-EXAMPLE-0008 | 1.0 | 2030-04-13 |
 | 20 | Asphalt, dense graded | — (industry average) | 0.052 kgCO2e/kg | GWP-GHG | AU | AusLCI | 1.42 | — |
+| 21 | Ready-mix concrete, 32 MPa | EnviroMix N32 / Example Concrete Co | 305 kgCO2e/m3 | GWP-total | AU-VIC | EPD EPD-EXAMPLE-0009 | 1.0 | 2031-02-15 |
+| 22 | Clay brick, fired | — (industry average) | 0.24 kgCO2e/kg | GWP-total | AU | NABERS | 2025.1 | — |
+| 23 | Plasterboard, 10 mm | Standard 10 mm / Example Gypsum | 0.31 kgCO2e/m2 (C1–C4) | GWP-total | AU | EPD EPD-EXAMPLE-0007 | 1.2 | 2029-09-29 |
+| 24 | Steel reinforcing bar | D500N (EAF) / Example Reinforcing | 1.22 kgCO2e/kg | GWP-GHG | AU | EPD EPD-EXAMPLE-0004 | 1.0 | 2030-02-09 |
 
 Some records were included to exercise particular parts of the model:
 
-- **Several coefficients for one material.** 32 MPa concrete has a standard-mix EPD, a low-carbon-mix EPD and a NABERS average (01–03). Rebar (07–08), cement (05–06) and aluminium (11–12) also have more than one.
+- **Several coefficients for one material.** 32 MPa concrete has three Victorian product EPDs from two manufacturers and a NABERS average (01–03, 21). Rebar (07, 08, 24), cement (05–06), aluminium (11–12), brick (13, 22) and plasterboard (15, 23) also have more than one.
+- **One document, several records.** EPD-EXAMPLE-0004 gives rebar's GWP-total (07) and GWP-GHG (24); EPD-EXAMPLE-0007 gives plasterboard's A1–A3 (15) and C1–C4 (23) values.
 - **Fallback data.** The custom records 06 and 12 are international generic values that sit next to Australian data for the same material. They show the case that the selection rule must rank last.
 - **Normalisation.** Record 05 is declared per tonne. Record 07 is declared in tCO2e per tonne. Record 13 is declared per brick and converted using the brick's 3.5 kg mass. Record 20 is declared per tonne.
 - **Indicators that cannot be compared.** Record 09 is an EN 15804+A1 `GWP` value. Records 08, 10, 14, 17, 18 and 20 are `GWP-GHG`, which excludes biogenic carbon. Record 19 is `GWP-total` and is negative because it counts the biogenic carbon stored in the timber.
-- **Validity.** Record 13's EPD has expired, so `is_within_validity` is false in `v_coefficient`. The record is kept, not deleted.
+- **Validity.** Record 13's EPD expired on 30 June 2026, so `is_within_validity` is false in `v_coefficient`. The record is kept, not deleted, and the selection engine falls back to the NABERS value (22) for later dates.
 
-## 7. Selecting a coefficient: a query, not part of the schema
+The worked examples in [selection-rules.md §8](selection-rules.md#8-worked-examples) show which record is selected in each situation.
 
-The schema stores every record. Applying the brief's preference (Australian data first, sources in priority order, international data only as a fallback) is a query over `v_coefficient`. For example:
+## 7. Selecting a coefficient
 
-```sql
-SELECT DISTINCT ON (material_id) *
-FROM v_coefficient
-WHERE status = 'active'
-  AND is_within_validity
-  AND gwp_indicator = 'GWP-total'           -- compare like with like
-  AND modules = ARRAY['A1','A2','A3']
-ORDER BY material_id,
-         is_australian DESC,                 -- Australian before international
-         source_priority,                    -- EPD > PCF > NABERS > AusLCI > custom
-         publication_date DESC,              -- newest first
-         coefficient_id;                     -- deterministic tie-break
-```
+The schema stores every record and contains no selection policy. Choosing one coefficient for a project (compatibility checks for indicator, modules, validity date and geography, then ranking by geography, source priority and value, with an optional designer's choice of product) is done by the selection engine, a separate set of read-only database functions added in stage 3.
 
-On the sample data, this query returns 8 of the 15 materials. The custom fallback values lose to Australian data in both places they appear. The other 7 materials drop out because their only current A1–A3 value uses a different indicator (`GWP-GHG` or EN 15804+A1 `GWP`) or because their EPD has expired (the brick). This is intended: the query should not mix indicators silently. It also shows that a consumer needs to decide which indicator to accept.
-
-This query is deliberately kept out of the schema. "Best" depends on the question being asked. A generic material lookup arguably should prefer an Australian industry average (the NABERS record 03) to one manufacturer's low-carbon mix (record 02), even though EPDs rank higher. A product-specific lookup should use that product's EPD. `data_specificity` exists so that a consumer can make this choice. A later version could store named selection policies.
+The rules, their rationale and worked examples on this sample data are in **[selection-rules.md](selection-rules.md)**. The API that serves them is described in [api.md](api.md).
 
 ## 8. Assumptions
 

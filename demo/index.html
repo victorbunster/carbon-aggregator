@@ -42,7 +42,7 @@
   .rule .order { font-size: 13px; color: var(--muted); }
   .rule .order b { color: var(--text); font-weight: 600; }
   select, input, textarea, button { font: inherit; color: inherit; }
-  select, input[type=number] { background: var(--surface); border: 1px solid var(--border);
+  select, input[type=number], input[type=date] { background: var(--surface); border: 1px solid var(--border);
                                border-radius: 6px; padding: 5px 8px; }
   label.check { display: inline-flex; gap: 6px; align-items: center; cursor: pointer; }
   button { cursor: pointer; border: 1px solid var(--border); background: var(--surface);
@@ -89,6 +89,12 @@
   .pill.elig { background: var(--accent-soft); color: var(--accent); }
   .pill.excl { background: var(--surface-2); color: var(--muted); }
   .verdict .why { color: var(--muted); margin-top: 6px; }
+  .pill.choice { background: var(--warn-soft); color: var(--warn); }
+  .choose { margin-top: 8px; font-size: 12.5px; padding: 3px 10px; }
+  .reason { font-size: 14px; margin-bottom: 12px; padding: 10px 14px; border-left: 3px solid var(--accent);
+            background: var(--accent-soft); border-radius: 6px; }
+  .reason.none { border-left-color: var(--danger); background: var(--surface-2); }
+  .reason .note { margin-top: 4px; }
   .expired { color: var(--danger); font-weight: 600; }
   .note { font-size: 13px; color: var(--muted); margin-top: 6px; }
 
@@ -97,7 +103,7 @@
   th, td { text-align: left; padding: 7px 8px; border-bottom: 1px solid var(--border); vertical-align: top; }
   th { font-size: 12px; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); font-weight: 600; }
   td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
-  .calc td select { max-width: 280px; }
+  .calc td select { max-width: 320px; }
   .calc input[type=number] { width: 100px; text-align: right; }
   .calc td.num, .calc th.num { white-space: nowrap; }
   .calc tfoot td { font-weight: 700; border-bottom: none; font-size: 16px; }
@@ -126,7 +132,9 @@
     <p>Interactive demo of a registry of embodied carbon coefficients for Australian construction materials.</p>
     <nav>
       <a href="https://github.com/victorbunster/carbon-aggregator">GitHub repository</a>
-      <a href="https://github.com/victorbunster/carbon-aggregator/blob/main/docs/data-model.md">Data model documentation</a>
+      <a href="https://github.com/victorbunster/carbon-aggregator/blob/main/docs/data-model.md">Data model</a>
+      <a href="https://github.com/victorbunster/carbon-aggregator/blob/main/docs/selection-rules.md">Selection rules</a>
+      <a href="https://github.com/victorbunster/carbon-aggregator/blob/main/docs/api.md">API documentation</a>
     </nav>
   </header>
 
@@ -134,21 +142,27 @@
   <div class="status" id="status">Starting PostgreSQL in your browser…</div>
 
   <section class="card rule" aria-labelledby="rule-h">
-    <h2 id="rule-h">Selection rule</h2>
+    <h2 id="rule-h">Project context</h2>
     <div class="controls">
+      <label>Location <select id="f-location"></select></label>
+      <label>Assessment date <input type="date" id="f-date"></label>
       <label>Indicator
         <select id="f-indicator">
-          <option value="GWP-total" selected>GWP-total only</option>
-          <option value="GWP-GHG">GWP-GHG only</option>
-          <option value="GWP">GWP (EN 15804+A1) only</option>
-          <option value="">Any indicator (not comparable)</option>
+          <option value="GWP-total" selected>GWP-total (EN 15804+A2)</option>
+          <option value="GWP-GHG">GWP-GHG (IPCC, biogenic excluded)</option>
+          <option value="GWP">GWP (EN 15804+A1)</option>
         </select>
       </label>
-      <label class="check"><input type="checkbox" id="f-expired"> Include expired documents</label>
-      <label class="check"><input type="checkbox" id="f-averages"> Rank industry averages above single products</label>
+      <label>Modules
+        <select id="f-modules">
+          <option value="A1-A3" selected>A1–A3 (product stage)</option>
+          <option value="C1-C4">C1–C4 (end of life)</option>
+        </select>
+      </label>
+      <label class="check"><input type="checkbox" id="f-nonau" checked> Allow international fallback data</label>
     </div>
-    <div class="order">Among eligible records, the registry picks: <b>Australian data first</b> → <span id="order-avg" hidden><b>averages before products</b> → </span><b>source priority</b> (EPD › PCF › NABERS › AusLCI › custom) → <b>most recently published</b>.</div>
-    <details><summary>Show the SQL behind this rule</summary><pre id="rule-sql"></pre></details>
+    <div class="order">The selection engine (rule version <span id="rule-version">…</span>) keeps only compatible datasets: active, same indicator, same modules, valid on the date, and applicable to the location. It then picks: <b>most specific geography</b> → <b>source priority</b> (EPD › PCF › NABERS › AusLCI › custom) → <b>highest value</b> → <b>most recently published</b>. A designer can choose a specific product instead. <a href="https://github.com/victorbunster/carbon-aggregator/blob/main/docs/selection-rules.md">Full rules</a></div>
+    <details><summary>Show the API call behind this</summary><pre id="rule-sql"></pre></details>
   </section>
 
   <div class="tabs" role="tablist">
@@ -163,13 +177,14 @@
       <select id="material" aria-label="Material" disabled></select>
       <div class="mat-meta" id="mat-meta"></div>
     </div>
+    <div class="reason" id="reason"></div>
     <div class="coefs" id="coefs"></div>
   </section>
 
   <!-- Calculator -->
   <section id="tab-calc" role="tabpanel" hidden>
     <div class="card">
-      <p style="margin-top:0">This is how a carbon calculator or BIM tool would use the registry. For each material it asks for the coefficient chosen by the selection rule above, then multiplies by the quantity.</p>
+      <p style="margin-top:0">This is how a carbon calculator or BIM tool uses the registry. For each material it asks the API for the selected coefficient for the project context above (<code>GET /materials/{id}/factor</code>), then multiplies by the quantity. Where EPDs or PCFs exist, choose a specific product to override the registry's default.</p>
       <table class="calc">
         <thead><tr><th>Material</th><th class="num">Quantity</th><th>Coefficient used</th><th class="num">Emissions (A1–A3)</th><th></th></tr></thead>
         <tbody id="calc-rows"></tbody>
@@ -202,6 +217,8 @@ const FILES = [
   "../supabase/migrations/20261217000000_create_registry_schema.sql",
   "../supabase/migrations/20261217000100_insert_reference_data.sql",
   "../supabase/migrations/20261217000200_enable_row_level_security.sql",
+  "../supabase/migrations/20261217000300_create_selection_engine.sql",
+  "../supabase/migrations/20261217000400_create_api_v1.sql",
   "../supabase/seed.sql",
 ];
 const $ = (id) => document.getElementById(id);
@@ -215,33 +232,42 @@ const SPECIFICITY = { "product": "Product-specific", "manufacturer-average": "Ma
                       "industry-average": "Industry average", "generic": "Generic" };
 
 let db;
-const state = { materials: [], calcRows: [] };
+const state = { materials: [], calcRows: [], choice: {}, exploreToken: 0, calcToken: 0 };  // choice: material -> designer's product
 
-// ------------------------------------------------------------- selection rule
-const RULE_SQL = `WITH eligible AS (
-  SELECT coefficient_id,
-         row_number() OVER (
-           PARTITION BY material_id
-           ORDER BY is_australian DESC,
-                    CASE WHEN $3::boolean
-                         THEN (data_specificity NOT IN ('industry-average', 'generic'))::int
-                         ELSE 0 END,
-                    source_priority,
-                    publication_date DESC,
-                    coefficient_id) AS rank
-  FROM v_coefficient
-  WHERE status = 'active'
-    AND ($1::text IS NULL OR gwp_indicator = $1)   -- indicator filter
-    AND ($2::boolean OR is_within_validity)          -- expired documents
-)
-SELECT v.*, e.rank          -- rank 1 = selected; NULL = not eligible
-FROM v_coefficient v
-LEFT JOIN eligible e USING (coefficient_id)`;
-
-function rule() {
-  return { indicator: $("f-indicator").value || null, expired: $("f-expired").checked, averages: $("f-averages").checked };
+// ------------------------------------------------------------- project context
+const today = new Date().toISOString().slice(0, 10);
+function ctx() {
+  return { location: $("f-location").value, date: $("f-date").value || today, indicator: $("f-indicator").value,
+           modules: $("f-modules").value, allowNonAu: $("f-nonau").checked };
 }
-const ruleParams = () => { const r = rule(); return [r.indicator, r.expired, r.averages]; };
+const ctxArgs = (c) => [c.location, c.date, c.indicator, c.modules, c.allowNonAu];
+
+// The SQL that GET /rest/v1/rpc/material_factor runs, shown under the context.
+function callSql(material, c, product) {
+  return `-- What GET /rest/v1/rpc/material_factor runs for this material and context
+SELECT api_v1.material_factor(
+  material_id          => '${material}',
+  location             => '${c.location}',
+  assessment_date      => '${c.date}',
+  indicator            => '${c.indicator}',
+  modules              => '${c.modules}',
+  allow_non_australian => ${c.allowNonAu}${product ? `,\n  product_id           => '${product}'` : ""});`;
+}
+
+// The API's /factor response for a material, using the designer's choice if any.
+async function factorFor(material, c) {
+  const res = await db.query("SELECT api_v1.material_factor($1, $2, $3::date, $4, $5, $6, $7) AS f",
+                             [material, ...ctxArgs(c), state.choice[material] || null]);
+  return res.rows[0].f;
+}
+
+// API errors carry a JSON message: {code, message, details, hint}.
+function apiError(err) {
+  try {
+    const j = JSON.parse(String(err.message).replace(/^PGRST:\s*/, ""));
+    return [j.message, j.hint].filter(Boolean).join(" ");
+  } catch { return err.message; }
+}
 
 // ------------------------------------------------------------- boot
 async function boot() {
@@ -253,17 +279,23 @@ async function boot() {
       if (!res.ok) throw new Error(`Could not fetch ${f} (${res.status})`);
       await db.exec(await res.text());
     }
-    const n = (await db.query("SELECT count(*)::int AS n FROM carbon_coefficient")).rows[0].n;
-    const m = (await db.query(`SELECT m.id, m.name, m.functional_unit, c.name AS category,
-                                      coalesce(p.name, c.name) AS group_name
-                               FROM material m JOIN material_category c ON c.id = m.category_id
-                               LEFT JOIN material_category p ON p.id = c.parent_id
+    const n = (await db.query("SELECT count(*)::int AS n FROM api_v1.datasets")).rows[0].n;
+    const m = (await db.query(`SELECT m.id, m.name, m.functional_unit, m.category_name AS category,
+                                      coalesce(p.name, m.category_name) AS group_name
+                               FROM api_v1.materials m
+                               JOIN api_v1.categories c ON c.id = m.category_id
+                               LEFT JOIN api_v1.categories p ON p.id = c.parent_id
                                ORDER BY group_name, m.name`)).rows;
     state.materials = m;
-    $("status").textContent = `PostgreSQL is running in your browser, built from the repository's Supabase migrations and seed: ${n} coefficients for ${m.length} materials.`;
-    $("rule-sql").textContent = RULE_SQL;
+    const locs = (await db.query(`SELECT code, name FROM api_v1.geographies
+                                  WHERE is_australian ORDER BY code = 'AU' DESC, code`)).rows;
+    $("f-location").innerHTML = locs.map((l) =>
+      `<option value="${esc(l.code)}"${l.code === "AU-VIC" ? " selected" : ""}>${esc(l.code)} · ${esc(l.name)}</option>`).join("");
+    $("f-date").value = today;
+    $("rule-version").textContent = (await db.query("SELECT selection.rule_version() AS v")).rows[0].v;
+    $("status").textContent = `PostgreSQL is running in your browser, built from the repository's Supabase migrations and seed: ${n} datasets for ${m.length} materials. The selection engine and API functions are the same ones the REST API serves.`;
     setupExplore(); setupCalc(); setupConsole();
-    for (const id of ["f-indicator", "f-expired", "f-averages"]) $(id).addEventListener("change", refresh);
+    for (const id of ["f-location", "f-date", "f-indicator", "f-modules", "f-nonau"]) $(id).addEventListener("change", refresh);
     refresh();
   } catch (err) {
     $("status").textContent = "Could not start the demo: " + err.message;
@@ -272,10 +304,7 @@ async function boot() {
   }
 }
 
-function refresh() {
-  $("order-avg").hidden = !rule().averages;
-  renderExplore(); renderCalc();
-}
+function refresh() { renderExplore(); renderCalc(); }
 
 // ------------------------------------------------------------- tabs
 document.querySelectorAll(".tabs button").forEach((b) => b.addEventListener("click", () => {
@@ -298,42 +327,85 @@ function setupExplore() {
   sel.innerHTML = materialOptions("concrete-ready-mix-32mpa");
   sel.disabled = false;
   sel.addEventListener("change", renderExplore);
+  $("tab-explore").addEventListener("click", (e) => {
+    const b = e.target.closest(".choose");
+    if (!b) return;
+    const mat = $("material").value;
+    if (b.dataset.product) state.choice[mat] = b.dataset.product; else delete state.choice[mat];
+    refresh();
+  });
 }
 
-function exclusionReason(r, ru) {
-  const why = [];
-  if (r.status !== "active") why.push(`status is ${r.status}`);
-  if (ru.indicator && r.gwp_indicator !== ru.indicator) why.push(`indicator is ${r.gwp_indicator}, not ${ru.indicator}`);
-  if (!r.is_within_validity && !ru.expired) why.push("source document has expired");
-  return why.join("; ");
-}
+const REASONS = {
+  status: () => "the dataset is not active",
+  indicator: (r, c) => `indicator is ${r.gwp_indicator}, not ${c.indicator}`,
+  modules: (r, c) => `covers ${modulesLabel(r.modules)}, not ${c.modules}`,
+  not_yet_valid: () => "document not yet valid on the assessment date",
+  expired: () => "document expired before the assessment date",
+  geography: (r, c) => r.is_australian ? `applies only to ${r.geography_code}, not ${c.location}` : "international fallback data not allowed",
+};
+const whyText = (r, c) => asArray(r.exclusion_reasons).map((k) => (REASONS[k] || (() => k))(r, c)).join("; ");
 
 async function renderExplore() {
   const id = $("material").value;
   if (!id) return;
-  const ru = rule();
-  const rows = (await db.query(
-    `${RULE_SQL}
-     WHERE v.material_id = $4
-     ORDER BY e.rank NULLS LAST, v.is_australian DESC, v.source_priority, v.coefficient_id`,
-    [...ruleParams(), id])).rows;
+  const token = ++state.exploreToken;
+  const c = ctx();
+  let f, rows;
+  try {
+    f = await factorFor(id, c);
+    rows = (await db.query(
+      `SELECT d.*, k.is_eligible, k.exclusion_reasons, k.rank, to_jsonb(d) AS api_json
+       FROM selection.candidates($1, $2, $3::date, $4, selection.parse_modules($5), $6) k
+       JOIN api_v1.datasets d ON d.coefficient_id = k.coefficient_id
+       ORDER BY k.rank NULLS LAST, d.source_priority, d.coefficient_id`, [id, ...ctxArgs(c)])).rows;
+  } catch (err) {
+    if (token !== state.exploreToken) return;
+    $("reason").className = "reason none"; $("reason").textContent = apiError(err); $("coefs").innerHTML = "";
+    return;
+  }
+  if (token !== state.exploreToken) return;
   const m = state.materials.find((x) => x.id === id);
-  $("mat-meta").innerHTML = `<code>${esc(id)}</code> · ${esc(m.category)} · normalised per ${unitLabel(m.functional_unit)} · ${rows.length} coefficient${rows.length === 1 ? "" : "s"}`;
-  const max = Math.max(...rows.map((r) => Math.abs(Number(r.gwp_value))), 1e-9);
+  const choice = state.choice[id];
+  const isChoice = f.selection_mode === "designer_choice";
+  const selId = f.selected ? f.selected.coefficient_id : null;
+  $("rule-sql").textContent = callSql(id, c, choice);
+  $("mat-meta").innerHTML = `<code>${esc(id)}</code> · ${esc(m.category)} · normalised per ${unitLabel(m.functional_unit)} · ${rows.length} dataset${rows.length === 1 ? "" : "s"}`;
 
+  const back = '<button class="choose" data-product="">Back to the registry default</button>';
+  if (f.status === "selected") {
+    const alts = f.product_specific_alternatives
+      ? `, ${f.product_specific_alternatives} of them product-specific: a designer can choose one below` : "";
+    $("reason").className = "reason";
+    $("reason").innerHTML = `${esc(f.reason.summary)}
+      <div class="note">${f.compatible_alternatives} compatible alternative${f.compatible_alternatives === 1 ? "" : "s"}${alts}. ${isChoice ? back : ""}</div>`;
+  } else if (f.status === "incompatible_choice") {
+    const why = rows.filter((r) => r.product_id === choice).map((r) => whyText(r, c)).join("; ");
+    $("reason").className = "reason none";
+    $("reason").innerHTML = `<b>The designer's chosen product cannot be used here:</b> ${esc(why || "it has no datasets")}. No other dataset was substituted.
+      <div class="note">${back}</div>`;
+  } else {
+    $("reason").className = "reason none";
+    $("reason").innerHTML = `<b>No compatible dataset.</b> Every dataset for this material fails at least one check for this context (see below).`;
+  }
+
+  const max = Math.max(...rows.map((r) => Math.abs(Number(r.gwp_value))), 1e-9);
   $("coefs").innerHTML = rows.map((r) => {
     const v = Number(r.gwp_value);
-    const selected = Number(r.rank) === 1, eligible = r.rank != null;
+    const selected = r.coefficient_id === selId, eligible = r.is_eligible;
     const who = r.product_name
       ? `${esc(r.product_name)}<div class="note" style="margin:0">${esc(r.manufacturer_name)}</div>`
       : `${SPECIFICITY[r.data_specificity]}<div class="note" style="margin:0">${esc(r.data_source_name)}</div>`;
     const declared = `${num(r.declared_value, 6)} ${esc(r.declared_value_unit)} per ${num(r.declared_quantity)} ${esc(r.declared_unit)}`;
-    const verdict = selected
-      ? `<span class="pill sel">Selected by rule</span>`
-      : eligible ? `<span class="pill elig">Eligible, ranked #${r.rank}</span>`
-                 : `<span class="pill excl">Not eligible</span><div class="why">${esc(exclusionReason(r, ru))}</div>`;
+    let verdict;
+    if (selected) verdict = `<span class="pill ${isChoice ? "choice" : "sel"}">${isChoice ? "Designer's choice" : "Selected by rule"}</span>`;
+    else if (eligible) verdict = `<span class="pill elig">Eligible, ranked #${r.rank}</span>${Number(r.rank) === 1 ? '<div class="why">Registry default</div>' : ""}`;
+    else verdict = `<span class="pill excl">Not eligible</span><div class="why">${esc(whyText(r, c))}</div>`;
+    if (!selected && eligible && r.product_id) verdict += `<div><button class="choose" data-product="${esc(r.product_id)}">Use this product</button></div>`;
+    if (!eligible && choice && r.product_id === choice) verdict += `<div class="why"><b>Designer's choice</b></div>`;
+    const expired = r.valid_until != null && fmtDate(r.valid_until) < c.date;
     const valid = r.valid_until == null ? "no stated expiry"
-      : `${fmtDate(r.valid_until)}${r.is_within_validity ? "" : ' <span class="expired">expired</span>'}`;
+      : `${fmtDate(r.valid_until)}${expired ? ' <span class="expired">expired</span>' : ""}`;
     return `<article class="card coef${selected ? " selected" : ""}${eligible ? "" : " excluded"}">
       <div>
         <div class="value">${num(v)} <small>kgCO₂e/${unitLabel(r.unit)}</small></div>
@@ -353,31 +425,13 @@ async function renderExplore() {
           <dt>Source</dt><dd>${esc(r.source_identifier)} · version ${esc(r.dataset_version)} · record “${esc(r.source_record_id)}”</dd>
           <dt>Method</dt><dd>${esc(r.characterisation_method)}${r.standard ? " · " + esc(r.standard) : ""}</dd>
           <dt>Published</dt><dd>${fmtDate(r.publication_date)} · valid until ${valid}</dd>
-          <dt>Licence</dt><dd>redistribution ${esc(r.redistribution)}</dd>
+          <dt>Licence</dt><dd>${esc(r.licence || "not recorded")} · redistribution ${esc(r.redistribution)}</dd>
         </dl>
-        <details><summary>View as JSON (what an API could return)</summary><pre>${esc(JSON.stringify(apiShape(r), null, 2))}</pre></details>
+        <details><summary>View as JSON (the API's dataset fields)</summary><pre>${esc(JSON.stringify(r.api_json, null, 2))}</pre></details>
       </div>
       <div class="verdict">${verdict}</div>
     </article>`;
   }).join("");
-}
-
-function apiShape(r) {
-  return {
-    id: r.coefficient_id,
-    material: { id: r.material_id, name: r.material_name, category: r.category_id },
-    product: r.product_id ? { id: r.product_id, name: r.product_name, manufacturer: r.manufacturer_name } : null,
-    gwp: { value: Number(r.gwp_value), unit: r.gwp_unit, indicator: r.gwp_indicator,
-           method: r.characterisation_method, standard: r.standard },
-    declared: { value: Number(r.declared_value), unit: r.declared_value_unit,
-                per: { quantity: Number(r.declared_quantity), unit: r.declared_unit } },
-    modules: asArray(r.modules), system_boundary: r.system_boundary,
-    geography: r.geography_code, is_australian: r.is_australian, data_specificity: r.data_specificity,
-    source: { type: r.source_type, priority: r.source_priority, name: r.data_source_name,
-              identifier: r.source_identifier, record: r.source_record_id, version: r.dataset_version,
-              published: fmtDate(r.publication_date), valid_until: r.valid_until == null ? null : fmtDate(r.valid_until),
-              url: r.source_url, redistribution: r.redistribution },
-  };
 }
 
 // ------------------------------------------------------------- calculator
@@ -391,9 +445,14 @@ function setupCalc() {
   ];
   $("calc-add").addEventListener("click", () => { state.calcRows.push({ material: state.materials[0].id, qty: 1 }); renderCalc(); });
   $("calc-rows").addEventListener("change", (e) => {
-    const i = Number(e.target.closest("tr").dataset.i);
-    if (e.target.matches("select")) state.calcRows[i].material = e.target.value;
-    if (e.target.matches("input")) state.calcRows[i].qty = Math.max(0, Number(e.target.value) || 0);
+    const row = state.calcRows[Number(e.target.closest("tr").dataset.i)];
+    if (e.target.matches("select.mat")) row.material = e.target.value;
+    if (e.target.matches("select.prod")) {
+      if (e.target.value) state.choice[row.material] = e.target.value; else delete state.choice[row.material];
+      refresh();
+      return;
+    }
+    if (e.target.matches("input")) row.qty = Math.max(0, Number(e.target.value) || 0);
     renderCalc();
   });
   $("calc-rows").addEventListener("click", (e) => {
@@ -406,33 +465,50 @@ const fixed1 = (v) => Number(v).toLocaleString("en-AU", { minimumFractionDigits:
 const fmtEmissions = (kg) => Math.abs(kg) >= 1000 ? `${fixed1(kg / 1000)} tCO₂e` : `${fixed1(kg)} kgCO₂e`;
 
 async function renderCalc() {
-  const chosen = (await db.query(`${RULE_SQL} WHERE e.rank = 1`, ruleParams())).rows;
-  const byMat = Object.fromEntries(chosen.map((r) => [r.material_id, r]));
+  const token = ++state.calcToken;
+  const c = ctx();
   let total = 0, missing = 0;
-  const indicators = new Set();
-  $("calc-rows").innerHTML = state.calcRows.map((row, i) => {
+  const indicators = new Set(), html = [];
+  for (const [i, row] of state.calcRows.entries()) {
     const m = state.materials.find((x) => x.id === row.material);
-    const c = byMat[row.material];
+    let f = null, opts = [];
+    try {
+      f = await factorFor(row.material, c);
+      opts = (await db.query(
+        `SELECT DISTINCT ON (product_id) product_id, product_name, manufacturer_name, gwp_value
+         FROM api_v1.material_products($1, $2, $3::date, $4, $5, $6)
+         WHERE is_compatible ORDER BY product_id, rank`, [row.material, ...ctxArgs(c)])).rows;
+    } catch (err) { console.error(err); }
+    const sel = f && f.selected;
     let used, result;
-    if (c) {
-      const kg = row.qty * Number(c.gwp_value);
-      total += kg; indicators.add(c.gwp_indicator);
-      used = `${num(c.gwp_value)} kgCO₂e/${unitLabel(c.unit)}<div class="note" style="margin:0">${esc(c.source_type)} · ${esc(c.product_name || SPECIFICITY[c.data_specificity])} · ${esc(c.geography_code)} · ${esc(c.gwp_indicator)}</div>`;
+    if (sel) {
+      const kg = row.qty * Number(sel.gwp_value);
+      total += kg; indicators.add(sel.gwp_indicator);
+      used = `${num(sel.gwp_value)} kgCO₂e/${unitLabel(sel.unit)}<div class="note" style="margin:0">${f.selection_mode === "designer_choice" ? "<b>Designer's choice</b> · " : ""}${esc(sel.source_type)} · ${esc(sel.product_name || SPECIFICITY[sel.data_specificity])} · ${esc(sel.geography_code)} · ${esc(sel.gwp_indicator)}</div>`;
       result = fmtEmissions(kg);
     } else {
       missing++;
-      used = `<span class="none">No coefficient matches the selection rule</span>`;
+      used = `<span class="none">${f && f.status === "incompatible_choice" ? "The chosen product is not compatible with this context" : "No compatible coefficient"}</span>`;
       result = "—";
     }
-    return `<tr data-i="${i}">
-      <td><select aria-label="Material">${materialOptions(row.material)}</select></td>
+    const choice = state.choice[row.material] || "";
+    const stale = choice && !opts.some((o) => o.product_id === choice);
+    const prod = opts.length || choice ? `<div style="margin-top:6px"><select class="prod" aria-label="Product">
+        <option value="">Registry default (highest-ranked)</option>
+        ${opts.map((o) => `<option value="${esc(o.product_id)}"${o.product_id === choice ? " selected" : ""}>${esc(o.product_name)} · ${esc(o.manufacturer_name)} · ${num(o.gwp_value)}</option>`).join("")}
+        ${stale ? `<option value="${esc(choice)}" selected>Chosen product (not compatible)</option>` : ""}
+      </select></div>` : "";
+    html.push(`<tr data-i="${i}">
+      <td><select class="mat" aria-label="Material">${materialOptions(row.material)}</select>${prod}</td>
       <td class="num"><input type="number" min="0" step="any" value="${row.qty}" aria-label="Quantity"> ${unitLabel(m.functional_unit)}</td>
       <td>${used}</td><td class="num">${result}</td>
-      <td><button class="x" title="Remove" aria-label="Remove row">✕</button></td></tr>`;
-  }).join("");
+      <td><button class="x" title="Remove" aria-label="Remove row">✕</button></td></tr>`);
+  }
+  if (token !== state.calcToken) return;
+  $("calc-rows").innerHTML = html.join("");
   $("calc-total").textContent = fmtEmissions(total);
   const notes = [];
-  if (missing) notes.push(`${missing} material${missing > 1 ? "s have" : " has"} no coefficient under the current rule. Try another indicator, or include expired documents.`);
+  if (missing) notes.push(`${missing} material${missing > 1 ? "s have" : " has"} no compatible coefficient for this context. Try another location, date, indicator or modules.`);
   if (indicators.size > 1) notes.push(`Warning: the total mixes ${[...indicators].join(", ")} values, which are not directly comparable.`);
   $("calc-note").textContent = notes.join(" ");
 }
@@ -443,14 +519,23 @@ const EXAMPLES = [
        modules, geography_code, source_type, source_identifier, dataset_version
 FROM v_coefficient
 ORDER BY material_id, source_priority;`],
-  ["Preferred coefficient per material", `SELECT DISTINCT ON (material_id)
-       material_id, coefficient_id, gwp_value, gwp_unit, source_type, geography_code
-FROM v_coefficient
-WHERE status = 'active'
-  AND is_within_validity
-  AND gwp_indicator = 'GWP-total'
-  AND modules = ARRAY['A1','A2','A3']
-ORDER BY material_id, is_australian DESC, source_priority, publication_date DESC, coefficient_id;`],
+  ["Selected coefficient (the /factor endpoint)", `SELECT f ->> 'status'                        AS status,
+       f -> 'selected' ->> 'coefficient_id'   AS coefficient,
+       f -> 'selected' ->> 'gwp_value'        AS gwp_value,
+       f -> 'reason' ->> 'summary'            AS reason
+FROM api_v1.material_factor('concrete-ready-mix-32mpa', location => 'AU-VIC') f;`],
+  ["Every dataset ranked by the selection engine", `SELECT coefficient_id, geography_level, source_type, gwp_value,
+       is_eligible, exclusion_reasons, rank
+FROM selection.candidates('concrete-ready-mix-32mpa', p_location => 'AU-NSW');`],
+  ["Product options for a designer (EPDs, PCFs)", `SELECT product_name, manufacturer_name, gwp_value, gwp_unit,
+       is_compatible, rank, is_default_selection
+FROM api_v1.material_products('concrete-ready-mix-32mpa', location => 'AU-VIC');`],
+  ["Designer's choice of a lower-carbon product", `SELECT f ->> 'selection_mode'                AS mode,
+       f -> 'selected' ->> 'product_name'     AS product,
+       f -> 'selected' ->> 'gwp_value'        AS gwp_value,
+       f -> 'reason' ->> 'summary'            AS reason
+FROM api_v1.material_factor('concrete-ready-mix-32mpa', location => 'AU-VIC',
+                            product_id => 'prd-readymix-n32-lc') f;`],
   ["Materials with more than one source", `SELECT material_name, count(*) AS coefficients,
        string_agg(source_type || ' ' || gwp_value || ' ' || gwp_unit, '  |  ' ORDER BY source_priority) AS values
 FROM v_coefficient

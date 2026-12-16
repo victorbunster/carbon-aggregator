@@ -5,9 +5,12 @@
 project_id = "carbon-aggregator"
 
 [api]
-# Tables in the public schema are published through the REST API (read-only:
-# see migrations/*_enable_row_level_security.sql).
-schemas = ["public"]
+# Only the versioned API schema is published through the REST API. The tables
+# in public are not exposed (see migrations/*_create_api_v1.sql, docs/api.md).
+# On a hosted project, set the same in Project Settings > Data API.
+schemas = ["api_v1"]
+# Maximum rows returned per request: the default and maximum page size.
+max_rows = 1000
 
 [db]
 port = 54322

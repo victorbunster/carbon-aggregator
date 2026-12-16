@@ -285,6 +285,13 @@
       "abn": null,
       "country_code": "AU",
       "website": null
+    },
+    {
+      "id": "mfr-example-concrete",
+      "name": "Example Concrete Co Pty Ltd",
+      "abn": null,
+      "country_code": "AU",
+      "website": null
     }
   ],
   "product": [
@@ -303,6 +310,14 @@
       "name": "N32 low-carbon mix (40% SCM)",
       "product_code": "N32-20-100-LC40",
       "description": "32 MPa mix with 40% of cement replaced by fly ash and slag."
+    },
+    {
+      "id": "prd-concreteco-n32",
+      "material_id": "concrete-ready-mix-32mpa",
+      "manufacturer_id": "mfr-example-concrete",
+      "name": "EnviroMix N32",
+      "product_code": "EM-N32",
+      "description": "32 MPa mix from a second manufacturer, used to illustrate choosing between EPDs."
     },
     {
       "id": "prd-readymix-n40-std",
@@ -587,6 +602,23 @@
       "source_attributes": {
         "biogenic_carbon_content_kgC_per_m3": 225
       },
+      "notes": "ILLUSTRATIVE SAMPLE: not a real published document. Values are indicative only."
+    },
+    {
+      "id": "doc-epd-0009",
+      "data_source_id": "epd-australasia",
+      "external_id": "EPD-EXAMPLE-0009",
+      "title": "EPD: Example Concrete Co ready-mix concrete, Victorian plants",
+      "version": "1.0",
+      "standard": "EN 15804:2012+A2:2019",
+      "pcr": "PCR 2019:14 Construction products + c-PCR-003 Concrete",
+      "third_party_verified": true,
+      "publication_date": "2026-02-16",
+      "valid_from": "2026-02-16",
+      "valid_until": "2031-02-15",
+      "url": "https://example.org/registry-sample/EPD-EXAMPLE-0009",
+      "retrieved_at": "2026-12-01T00:00:00+00:00",
+      "source_attributes": {},
       "notes": "ILLUSTRATIVE SAMPLE: not a real published document. Values are indicative only."
     },
     {
@@ -1270,6 +1302,131 @@
       "normalisation_note": "Declared per tonne.",
       "status": "active",
       "source_attributes": {},
+      "modules": [
+        "A1",
+        "A2",
+        "A3"
+      ]
+    },
+    {
+      "id": "coef-0021",
+      "material_id": "concrete-ready-mix-32mpa",
+      "product_id": "prd-concreteco-n32",
+      "source_document_id": "doc-epd-0009",
+      "source_record_id": "Table 4, EnviroMix N32",
+      "source_record_name": "EnviroMix N32",
+      "source_url": null,
+      "geography_code": "AU-VIC",
+      "gwp_indicator": "GWP-total",
+      "characterisation_method": "EF 3.1 (EN 15804+A2)",
+      "system_boundary": "cradle-to-gate",
+      "data_specificity": "product",
+      "declared_value": 305,
+      "declared_value_unit": "kgCO2e",
+      "declared_quantity": 1,
+      "declared_unit": "m3",
+      "gwp_value": 305,
+      "unit": "m3",
+      "normalisation_factor": 1,
+      "normalisation_note": null,
+      "status": "active",
+      "source_attributes": {
+        "illustrates": "A second manufacturer's EPD for the same material: newer but lower, so the default (highest value first) still selects coef-0001."
+      },
+      "modules": [
+        "A1",
+        "A2",
+        "A3"
+      ]
+    },
+    {
+      "id": "coef-0022",
+      "material_id": "brick-clay-fired",
+      "product_id": null,
+      "source_document_id": "doc-nabers-2025",
+      "source_record_id": "NABERS-EX-0052",
+      "source_record_name": "Clay brick, fired, Australian average",
+      "source_url": null,
+      "geography_code": "AU",
+      "gwp_indicator": "GWP-total",
+      "characterisation_method": "EF 3.1 (EN 15804+A2)",
+      "system_boundary": "cradle-to-gate",
+      "data_specificity": "industry-average",
+      "declared_value": 0.24,
+      "declared_value_unit": "kgCO2e",
+      "declared_quantity": 1,
+      "declared_unit": "kg",
+      "gwp_value": 0.24,
+      "unit": "kg",
+      "normalisation_factor": 1,
+      "normalisation_note": null,
+      "status": "active",
+      "source_attributes": {
+        "illustrates": "Selected once the brick EPD (coef-0013) has expired."
+      },
+      "modules": [
+        "A1",
+        "A2",
+        "A3"
+      ]
+    },
+    {
+      "id": "coef-0023",
+      "material_id": "plasterboard-10mm",
+      "product_id": "prd-plasterboard-10",
+      "source_document_id": "doc-epd-0007",
+      "source_record_id": "Table 6, 10 mm standard, C1-C4",
+      "source_record_name": "Standard plasterboard 10 mm, end of life",
+      "source_url": null,
+      "geography_code": "AU",
+      "gwp_indicator": "GWP-total",
+      "characterisation_method": "EF 3.1 (EN 15804+A2)",
+      "system_boundary": "cradle-to-grave",
+      "data_specificity": "product",
+      "declared_value": 0.31,
+      "declared_value_unit": "kgCO2e",
+      "declared_quantity": 1,
+      "declared_unit": "m2",
+      "gwp_value": 0.31,
+      "unit": "m2",
+      "normalisation_factor": 1,
+      "normalisation_note": null,
+      "status": "active",
+      "source_attributes": {
+        "illustrates": "Same EPD, end-of-life modules: only selected when C1-C4 is requested."
+      },
+      "modules": [
+        "C1",
+        "C2",
+        "C3",
+        "C4"
+      ]
+    },
+    {
+      "id": "coef-0024",
+      "material_id": "steel-reinforcing-bar",
+      "product_id": "prd-reo-d500n",
+      "source_document_id": "doc-epd-0004",
+      "source_record_id": "Table 3, D500N bar",
+      "source_record_name": "D500N reinforcing bar",
+      "source_url": null,
+      "geography_code": "AU",
+      "gwp_indicator": "GWP-GHG",
+      "characterisation_method": "IPCC AR5 GWP100",
+      "system_boundary": "cradle-to-gate",
+      "data_specificity": "product",
+      "declared_value": 1.22,
+      "declared_value_unit": "tCO2e",
+      "declared_quantity": 1,
+      "declared_unit": "t",
+      "gwp_value": 1.22,
+      "unit": "kg",
+      "normalisation_factor": 0.001,
+      "normalisation_note": "Declared as tCO2e per tonne; x1,000 then divided by 1,000.",
+      "status": "active",
+      "source_attributes": {
+        "illustrates": "The same EPD record reports a second indicator (GWP-GHG), stored as its own dataset."
+      },
       "modules": [
         "A1",
         "A2",

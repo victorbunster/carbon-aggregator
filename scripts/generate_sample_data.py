@@ -93,6 +93,7 @@ manufacturer = [
     dict(id="mfr-example-gypsum", name="Example Gypsum Pty Ltd", abn=None, country_code="AU", website=None),
     dict(id="mfr-example-insulation", name="Example Insulation Pty Ltd", abn=None, country_code="AU", website=None),
     dict(id="mfr-example-timber", name="Example Engineered Timber Pty Ltd", abn=None, country_code="AU", website=None),
+    dict(id="mfr-example-concrete", name="Example Concrete Co Pty Ltd", abn=None, country_code="AU", website=None),
 ]
 
 
@@ -104,6 +105,8 @@ product = [
     prd("prd-readymix-n32-std", "concrete-ready-mix-32mpa", "mfr-example-readymix", "N32 standard mix", "N32-20-100"),
     prd("prd-readymix-n32-lc", "concrete-ready-mix-32mpa", "mfr-example-readymix", "N32 low-carbon mix (40% SCM)", "N32-20-100-LC40",
         "32 MPa mix with 40% of cement replaced by fly ash and slag."),
+    prd("prd-concreteco-n32", "concrete-ready-mix-32mpa", "mfr-example-concrete", "EnviroMix N32", "EM-N32",
+        "32 MPa mix from a second manufacturer, used to illustrate choosing between EPDs."),
     prd("prd-readymix-n40-std", "concrete-ready-mix-40mpa", "mfr-example-readymix", "N40 standard mix", "N40-20-80"),
     prd("prd-cement-gp", "cement-general-purpose", "mfr-example-cement", "GP cement, bulk", "GP-BULK"),
     prd("prd-reo-d500n", "steel-reinforcing-bar", "mfr-example-reo", "D500N reinforcing bar (EAF route)", "D500N"),
@@ -173,6 +176,8 @@ source_document = [
     doc("doc-epd-0008", "epd-australasia", "EPD-EXAMPLE-0008", "EPD: Example Engineered Timber glulam",
         "1.0", A2, PCR + " + c-PCR-006 Wood", True, "2025-04-14", "2025-04-14", "2030-04-13",
         {"biogenic_carbon_content_kgC_per_m3": 225}),
+    doc("doc-epd-0009", "epd-australasia", "EPD-EXAMPLE-0009", "EPD: Example Concrete Co ready-mix concrete, Victorian plants",
+        "1.0", A2, PCR + " + c-PCR-003 Concrete", True, "2026-02-16", "2026-02-16", "2031-02-15"),
     doc("doc-pcf-0001", "pcf-example-steel", "PCF-EXAMPLE-0001", "PCF: Pre-painted Zn-Al coated steel sheet",
         "2025", "ISO 14067:2018", None, False, "2025-08-01", "2025-08-01", "2027-07-31"),
     doc("doc-pcf-0002", "pcf-example-insulation", "PCF-EXAMPLE-0002", "PCF: Glasswool wall batts",
@@ -266,6 +271,22 @@ carbon_coefficient = [
     coef(20, "asphalt-dense-graded", None, "doc-auslci-1-42", "auslci-example-0302",
          "Asphalt, dense graded, at plant/AU", "AU", "GWP-GHG", AR5, "industry-average", 52, 1, "t", "kg", T2KG,
          note="Declared per tonne."),
+    # Added for the selection engine (stage 3): each record creates a case the rules must handle.
+    coef(21, "concrete-ready-mix-32mpa", "prd-concreteco-n32", "doc-epd-0009", "Table 4, EnviroMix N32",
+         "EnviroMix N32", "AU-VIC", "GWP-total", EF31, "product", 305, 1, "m3", "m3",
+         attrs={"illustrates": "A second manufacturer's EPD for the same material: newer but lower, so the "
+                               "default (highest value first) still selects coef-0001."}),
+    coef(22, "brick-clay-fired", None, "doc-nabers-2025", "NABERS-EX-0052",
+         "Clay brick, fired, Australian average", "AU", "GWP-total", EF31, "industry-average", "0.24", 1, "kg", "kg",
+         attrs={"illustrates": "Selected once the brick EPD (coef-0013) has expired."}),
+    coef(23, "plasterboard-10mm", "prd-plasterboard-10", "doc-epd-0007", "Table 6, 10 mm standard, C1-C4",
+         "Standard plasterboard 10 mm, end of life", "AU", "GWP-total", EF31, "product", "0.31", 1, "m2", "m2",
+         boundary="cradle-to-grave", modules=["C1", "C2", "C3", "C4"],
+         attrs={"illustrates": "Same EPD, end-of-life modules: only selected when C1-C4 is requested."}),
+    coef(24, "steel-reinforcing-bar", "prd-reo-d500n", "doc-epd-0004", "Table 3, D500N bar",
+         "D500N reinforcing bar", "AU", "GWP-GHG", AR5, "product", "1.22", 1, "t", "kg", T2KG,
+         dvu="tCO2e", note="Declared as tCO2e per tonne; x1,000 then divided by 1,000.",
+         attrs={"illustrates": "The same EPD record reports a second indicator (GWP-GHG), stored as its own dataset."}),
 ]
 
 # ---------------------------------------------------------------- writers

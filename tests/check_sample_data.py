@@ -88,7 +88,7 @@ raw_json = (root / "sample_data" / "sample_registry.json").read_text(encoding="u
 need("$json$\n" + raw_json + "$json$" in seed_sql, "supabase/seed.sql does not embed sample_registry.json unchanged")
 
 n = len(reg["carbon_coefficient"])
-need(n == 20, f"expected 20 coefficients, got {n}")
+need(n == 24, f"expected 24 coefficients, got {n}")
 by_type = {}
 doc_src = {d["id"]: d["data_source_id"] for d in reg["source_document"]}
 src_type = {s["id"]: s["source_type"] for s in reg["data_source"]}

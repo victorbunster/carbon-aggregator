@@ -4,8 +4,9 @@
 -- Material and dataset retrieval against the seeded database. Run them in the
 -- Supabase SQL editor, or with psql. They only read data.
 --
--- None of these choose a "best" coefficient: the selection hierarchy is not
--- part of this stage. Where several datasets exist they are all returned.
+-- Examples 1-12 retrieve data and choose nothing: where several datasets
+-- exist they are all returned. Examples 13-15 call the selection engine,
+-- which chooses one dataset for a project (docs/selection-rules.md).
 -- =============================================================================
 
 
@@ -111,3 +112,36 @@ ORDER BY c.material_id;
 SELECT id, material_id, source_attributes
 FROM carbon_coefficient
 WHERE source_attributes <> '{}'::jsonb;
+
+
+-- 13. The selected coefficient for a project, with the reason
+--     (the same function serves GET /rest/v1/rpc/material_factor)
+SELECT f ->> 'status'                      AS status,
+       f -> 'selected' ->> 'coefficient_id' AS coefficient_id,
+       f -> 'selected' ->> 'gwp_value'      AS gwp_value,
+       f -> 'selected' ->> 'gwp_unit'       AS gwp_unit,
+       f -> 'reason' ->> 'summary'          AS reason
+FROM api_v1.material_factor('concrete-ready-mix-32mpa', location => 'AU-VIC',
+                            assessment_date => DATE '2026-12-31') f;
+
+
+-- 14. Every dataset of a material, checked and ranked for a project
+--     (why each one is or is not eligible)
+SELECT coefficient_id, geography_code, source_type, gwp_value,
+       is_eligible, exclusion_reasons, rank, is_default_selection
+FROM selection.candidates('concrete-ready-mix-32mpa', p_location => 'AU-NSW',
+                          p_assessment_date => DATE '2026-12-31')
+ORDER BY rank NULLS LAST, coefficient_id;
+
+
+-- 15. The selected coefficient for every material in one project context
+SELECT m.id AS material_id,
+       f ->> 'status'                       AS status,
+       f -> 'selected' ->> 'coefficient_id' AS coefficient_id,
+       f -> 'selected' ->> 'gwp_value'      AS gwp_value,
+       f -> 'selected' ->> 'gwp_unit'       AS gwp_unit,
+       f -> 'reason' ->> 'decided_by'       AS decided_by
+FROM material m
+CROSS JOIN LATERAL api_v1.material_factor(m.id, location => 'AU-VIC',
+                                          assessment_date => DATE '2026-12-31') f
+ORDER BY m.id;
