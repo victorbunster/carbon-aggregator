@@ -172,14 +172,13 @@ These are the main ones. The full list is in [docs/data-model.md §9](docs/data-
 
 ## Roadmap
 
-- [x] Minimum viable data model and sample dataset
-- [x] Licence: MIT for code, CC BY 4.0 for documentation and data
-- [x] Automated tests for the schema and sample data
-- [x] Supabase database built from migrations, with a read-only public API
-- [ ] Licence review for each data source
-- [ ] Ingestion pipelines (EPD Australasia first)
-- [ ] Selection rules and an API designed for calculators and BIM tools
-- [ ] Mappings to external classification schemes
+- [x] **1. Data model.** A common structure for materials, carbon coefficients, sources and provenance ([docs/data-model.md](docs/data-model.md)).
+- [x] **2. Database.** Supabase / PostgreSQL built from migrations, with an illustrative sample dataset, a read-only public API and automated tests ([supabase/](supabase/README.md)).
+- [ ] **3. Selection engine.** Apply the EPD → PCF → NABERS → AusLCI → custom priority order, with compatibility checks for GWP indicator, life-cycle modules, unit, validity date and geography. Return the chosen coefficient together with the reason it was chosen.
+- [ ] **4. API.** A stable, versioned API for calculators and BIM tools: search materials, list all of a material's datasets, and get the preferred coefficient.
+- [ ] **5. Licensing and first real data.** Review the terms of each data source, then load a small, hand-curated real Australian dataset.
+- [ ] **6. Ingestion.** First a staging area with validation, duplicate detection and an approval workflow. Then Python connectors that collect, extract, harmonise and import data, starting with EPD Australasia.
+- [ ] **7. Maintenance.** Source monitoring, expiry alerts, new document versions, and mappings to external classification schemes (Uniclass, NATSPEC, IFC).
 
 ## Development
 
