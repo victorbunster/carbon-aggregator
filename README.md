@@ -36,8 +36,9 @@ carbon_aggregator/
 ├── demo/
 │   └── index.html             Interactive demo (GitHub Pages; PostgreSQL via PGlite)
 ├── docs/
-│   └── data-model.md          Data model: entities, relationships, JSON examples,
+│   ├── data-model.md          Data model: entities, relationships, JSON examples,
 │                              sample dataset, assumptions and limitations
+│   └── prompts/               Implementation briefs for roadmap stages 3-7
 ├── sample_data/
 │   ├── sample_registry.json   20 illustrative coefficient records as JSON (generated)
 │   └── coefficients_flat.csv  The same 20 records, one flat row each (generated)
@@ -174,11 +175,13 @@ These are the main ones. The full list is in [docs/data-model.md §9](docs/data-
 
 - [x] **1. Data model.** A common structure for materials, carbon coefficients, sources and provenance ([docs/data-model.md](docs/data-model.md)).
 - [x] **2. Database.** Supabase / PostgreSQL built from migrations, with an illustrative sample dataset, a read-only public API and automated tests ([supabase/](supabase/README.md)).
-- [ ] **3. Selection engine.** Apply the EPD → PCF → NABERS → AusLCI → custom priority order, with compatibility checks for GWP indicator, life-cycle modules, unit, validity date and geography. Return the chosen coefficient together with the reason it was chosen.
-- [ ] **4. API.** A stable, versioned API for calculators and BIM tools: search materials, list all of a material's datasets, and get the preferred coefficient.
-- [ ] **5. Licensing and first real data.** Review the terms of each data source, then load a small, hand-curated real Australian dataset.
-- [ ] **6. Ingestion.** First a staging area with validation, duplicate detection and an approval workflow. Then Python connectors that collect, extract, harmonise and import data, starting with EPD Australasia.
-- [ ] **7. Maintenance.** Source monitoring, expiry alerts, new document versions, and mappings to external classification schemes (Uniclass, NATSPEC, IFC).
+- [ ] **3. Selection engine.** Apply the EPD → PCF → NABERS → AusLCI → custom priority order, with compatibility checks for GWP indicator, life-cycle modules, unit, validity date and geography. By default it picks the most conservative of equally ranked values; a designer can choose a specific product (EPD or PCF) instead. Every choice is explained.
+- [ ] **4. API.** A stable, versioned API for calculators and BIM tools: search materials, list all of a material's datasets and product options, and get the selected coefficient.
+- [ ] **5. Licensing and first real data.** Review the terms of each data source, publish values only where they allow it, and load a small, hand-checked real Australian dataset.
+- [ ] **6. Ingestion.** Python connectors (NABERS, AusLCI, EPDs, PCFs, custom fallback) that write to a private staging area with validation, duplicate detection and an approval step before anything is published.
+- [ ] **7. Administration and maintenance.** Maintainer sign-in, a simple review page, corrections that never overwrite history, scheduled imports with monitoring and expiry alerts, data-quality reports, and mappings to Uniclass, NATSPEC and IFC.
+
+The implementation brief for each remaining stage is in [docs/prompts/](docs/prompts/).
 
 ## Development
 
