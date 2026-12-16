@@ -1,10 +1,12 @@
-"""Generate the registry's reference data and illustrative sample data.
+"""Generate the registry's illustrative sample data.
 
 This script is the single source of truth for:
-  schema/reference_data.sql          lookup values (source types, geographies, modules, indicators)
-  sample_data/seed.sql               sample materials, products, sources and 20 coefficients
-  sample_data/sample_registry.json   the same sample data as JSON
+  sample_data/sample_registry.json   the sample dataset as JSON, one array per table
   sample_data/coefficients_flat.csv  the 20 coefficients flattened, one row each
+  supabase/seed.sql                  Supabase seed that imports the JSON dataset
+
+Reference data (source types, geographies, life-cycle modules, indicators) is
+not generated: it lives in supabase/migrations/*_insert_reference_data.sql.
 
 Edit the definitions below, then run:
     python scripts/generate_sample_data.py
@@ -18,69 +20,6 @@ from decimal import Decimal as D
 from pathlib import Path
 
 ROOT = Path(sys.argv[1]) if len(sys.argv) > 1 else Path(__file__).resolve().parents[1]
-
-# ---------------------------------------------------------------- reference
-source_type = [
-    dict(code="EPD", name="Environmental Product Declaration", priority_rank=1,
-         description="Verified product declaration to ISO 14025 and EN 15804 / ISO 21930, e.g. registered with EPD Australasia."),
-    dict(code="PCF", name="Product Carbon Footprint", priority_rank=2,
-         description="Product carbon footprint to ISO 14067 or the GHG Protocol Product Standard; verification varies."),
-    dict(code="NABERS", name="NABERS embodied emissions data", priority_rank=3,
-         description="Australian material emission factors published by NABERS for embodied emissions assessment."),
-    dict(code="AUSLCI", name="AusLCI", priority_rank=4,
-         description="Australian national life cycle inventory database, maintained by ALCAS."),
-    dict(code="CUSTOM", name="Custom fallback data", priority_rank=5,
-         description="Values curated by the registry maintainers where no EPD, PCF, NABERS or AusLCI value exists, e.g. from published literature. Fallback only; each value must record its basis."),
-]
-
-geography = [
-    dict(code="GLO", name="Global", parent_code=None, is_australian=False),
-    dict(code="RoW", name="Rest of World", parent_code=None, is_australian=False),
-    dict(code="AU", name="Australia", parent_code=None, is_australian=True),
-] + [
-    dict(code=f"AU-{c}", name=n, parent_code="AU", is_australian=True)
-    for c, n in [("ACT", "Australian Capital Territory"), ("NSW", "New South Wales"),
-                 ("NT", "Northern Territory"), ("QLD", "Queensland"), ("SA", "South Australia"),
-                 ("TAS", "Tasmania"), ("VIC", "Victoria"), ("WA", "Western Australia")]
-]
-
-lifecycle_module = [
-    dict(code=c, stage=s, name=n, sort_order=i + 1)
-    for i, (c, s, n) in enumerate([
-        ("A1", "Product", "Raw material supply"),
-        ("A2", "Product", "Transport to manufacturer"),
-        ("A3", "Product", "Manufacturing"),
-        ("A4", "Construction", "Transport to site"),
-        ("A5", "Construction", "Construction and installation"),
-        ("B1", "Use", "Use"),
-        ("B2", "Use", "Maintenance"),
-        ("B3", "Use", "Repair"),
-        ("B4", "Use", "Replacement"),
-        ("B5", "Use", "Refurbishment"),
-        ("B6", "Use", "Operational energy use"),
-        ("B7", "Use", "Operational water use"),
-        ("C1", "End of life", "Deconstruction and demolition"),
-        ("C2", "End of life", "Transport to waste processing"),
-        ("C3", "End of life", "Waste processing"),
-        ("C4", "End of life", "Disposal"),
-        ("D", "Beyond system boundary", "Reuse, recovery and recycling potential"),
-    ])
-]
-
-gwp_indicator = [
-    dict(code="GWP-total", name="Global warming potential, total", includes_biogenic=True,
-         description="EN 15804+A2: sum of GWP-fossil, GWP-biogenic and GWP-luluc."),
-    dict(code="GWP-fossil", name="Global warming potential, fossil", includes_biogenic=False,
-         description="EN 15804+A2: fossil fuel and other fossil sources only."),
-    dict(code="GWP-biogenic", name="Global warming potential, biogenic", includes_biogenic=True,
-         description="EN 15804+A2: biogenic carbon uptake and release only."),
-    dict(code="GWP-luluc", name="Global warming potential, land use and land use change", includes_biogenic=False,
-         description="EN 15804+A2: land use and land use change only."),
-    dict(code="GWP-GHG", name="Global warming potential, GHG (biogenic CO2 excluded)", includes_biogenic=False,
-         description="IPCC GWP100 with biogenic CO2 characterised as zero. Typical of PCFs and LCI database results."),
-    dict(code="GWP", name="Global warming potential (EN 15804+A1)", includes_biogenic=None,
-         description="Single indicator of EN 15804+A1 EPDs; biogenic carbon treatment depends on the PCR."),
-]
 
 # ---------------------------------------------------------------- materials
 material_category = [
@@ -330,47 +269,8 @@ carbon_coefficient = [
 ]
 
 # ---------------------------------------------------------------- writers
-ORDER = [("source_type", source_type), ("geography", geography), ("lifecycle_module", lifecycle_module),
-         ("gwp_indicator", gwp_indicator)]
 SAMPLE = [("material_category", material_category), ("material", material), ("manufacturer", manufacturer),
           ("product", product), ("data_source", data_source), ("source_document", source_document)]
-
-
-def lit(v):
-    if v is None:
-        return "NULL"
-    if isinstance(v, bool):
-        return "true" if v else "false"
-    if isinstance(v, (int, D)):
-        return str(v)
-    if isinstance(v, dict):
-        return "'" + json.dumps(v).replace("'", "''") + "'::jsonb"
-    return "'" + str(v).replace("'", "''") + "'"
-
-
-def inserts(table, rows):
-    cols = list(rows[0].keys())
-    lines = [f"INSERT INTO {table} ({', '.join(cols)}) VALUES"]
-    vals = ["    (" + ", ".join(lit(r[c]) for c in cols) + ")" for r in rows]
-    return "\n".join(lines) + "\n" + ",\n".join(vals) + ";\n"
-
-
-coef_rows = [{k: v for k, v in c.items() if k != "modules"} for c in carbon_coefficient]
-module_rows = [dict(coefficient_id=c["id"], module_code=m) for c in carbon_coefficient for m in c["modules"]]
-
-hdr = ("-- Generated by scripts/generate_sample_data.py. Do not edit by hand.\n"
-       "-- Load after schema/schema.sql.\n\nBEGIN;\n\n")
-(ROOT / "schema" / "reference_data.sql").write_text(
-    hdr + "\n".join(inserts(t, r) for t, r in ORDER) + "\nCOMMIT;\n", encoding="utf-8", newline="\n")
-
-sample_hdr = ("-- ILLUSTRATIVE SAMPLE DATA. Manufacturers, products, document identifiers and URLs\n"
-              "-- are fictional; GWP values are indicative of typical Australian magnitudes only.\n"
-              "-- Do not use for design or reporting. Load after schema.sql and reference_data.sql.\n"
-              "-- Generated by scripts/generate_sample_data.py. Do not edit by hand.\n\nBEGIN;\n\n")
-(ROOT / "sample_data" / "seed.sql").write_text(
-    sample_hdr + "\n".join(inserts(t, r) for t, r in SAMPLE + [("carbon_coefficient", coef_rows),
-                                                              ("carbon_coefficient_module", module_rows)])
-    + "\nCOMMIT;\n", encoding="utf-8", newline="\n")
 
 
 def jsonable(o):
@@ -379,20 +279,62 @@ def jsonable(o):
     raise TypeError(o)
 
 
+def write(path, text):
+    (ROOT / path).parent.mkdir(parents=True, exist_ok=True)
+    (ROOT / path).write_text(text, encoding="utf-8", newline="\n")
+
+
+# 1. JSON dataset
 registry = {"_notice": ILLUS}
 for t, r in SAMPLE:
     registry[t] = r
 registry["carbon_coefficient"] = carbon_coefficient  # modules embedded as a list
-(ROOT / "sample_data" / "sample_registry.json").write_text(
-    json.dumps(registry, indent=2, default=jsonable, ensure_ascii=False) + "\n", encoding="utf-8", newline="\n")
+registry_json = json.dumps(registry, indent=2, default=jsonable, ensure_ascii=False) + "\n"
+write("sample_data/sample_registry.json", registry_json)
 
-# flat CSV, same shape as the v_coefficient view
+# 2. Supabase seed: embeds the JSON dataset verbatim and imports it with
+#    jsonb_populate_recordset, so the database is loaded from exactly the JSON file.
+assert "$json$" not in registry_json
+imports = []
+for table, rows in SAMPLE + [("carbon_coefficient", carbon_coefficient)]:
+    cols = ", ".join(k for k in rows[0] if k != "modules")
+    imports.append(
+        f"INSERT INTO {table} ({cols})\n"
+        f"SELECT {cols}\n"
+        f"FROM jsonb_populate_recordset(NULL::{table}, (SELECT doc -> '{table}' FROM sample_registry));\n")
+imports.append(
+    "INSERT INTO carbon_coefficient_module (coefficient_id, module_code)\n"
+    "SELECT c ->> 'id', m\n"
+    "FROM sample_registry,\n"
+    "     jsonb_array_elements(doc -> 'carbon_coefficient') AS c,\n"
+    "     jsonb_array_elements_text(c -> 'modules') AS m;\n")
+seed = (
+    "-- =============================================================================\n"
+    "-- Carbon Aggregator: Supabase seed\n"
+    "--\n"
+    "-- Imports the Stage 1 representative dataset (sample_data/sample_registry.json,\n"
+    "-- embedded below unchanged) into the tables created by the migrations.\n"
+    "-- Supabase runs this file after the migrations on `supabase db reset`.\n"
+    "--\n"
+    "-- ILLUSTRATIVE SAMPLE DATA. Manufacturers, products, document identifiers and\n"
+    "-- URLs are fictional; GWP values only indicate typical Australian magnitudes.\n"
+    "-- Do not use for design or reporting.\n"
+    "--\n"
+    "-- Generated by scripts/generate_sample_data.py. Do not edit by hand.\n"
+    "-- =============================================================================\n\n"
+    "CREATE TEMP TABLE sample_registry (doc jsonb NOT NULL);\n\n"
+    "INSERT INTO sample_registry (doc) VALUES ($json$\n" + registry_json + "$json$);\n\n"
+    + "\n".join(imports) +
+    "\nDROP TABLE sample_registry;\n")
+write("supabase/seed.sql", seed)
+
+# 3. Flat CSV, same shape as the v_coefficient view
 mats = {m["id"]: m for m in material}
 prods = {p["id"]: p for p in product}
 mfrs = {m["id"]: m for m in manufacturer}
 docs = {d["id"]: d for d in source_document}
 srcs = {s["id"]: s for s in data_source}
-geos = {g["code"]: g for g in geography}
+is_australian = lambda code: code == "AU" or code.startswith("AU-")
 with open(ROOT / "sample_data" / "coefficients_flat.csv", "w", newline="", encoding="utf-8") as f:
     w = csv.writer(f, lineterminator="\n")
     w.writerow(["coefficient_id", "material_id", "material_name", "product_name", "manufacturer_name",
@@ -410,7 +352,7 @@ with open(ROOT / "sample_data" / "coefficients_flat.csv", "w", newline="", encod
                     c["declared_value"], c["declared_value_unit"], c["declared_quantity"], c["declared_unit"],
                     c["gwp_indicator"], c["characterisation_method"], d["standard"],
                     f"{c['modules'][0]}-{c['modules'][-1]}", c["geography_code"],
-                    geos[c["geography_code"]]["is_australian"], c["data_specificity"], s["source_type"],
+                    is_australian(c["geography_code"]), c["data_specificity"], s["source_type"],
                     d["external_id"], c["source_record_id"], d["version"], d["publication_date"],
                     d["valid_from"], d["valid_until"] or "", d["url"]])
 

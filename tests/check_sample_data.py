@@ -1,7 +1,8 @@
 """Static integrity checks on the sample data. No database needed.
 
 Mirrors the schema's constraints (foreign keys, units, normalisation, validity)
-against sample_data/sample_registry.json and schema/reference_data.sql.
+against sample_data/sample_registry.json and the reference-data migration in
+supabase/migrations/. Also checks that supabase/seed.sql embeds the JSON unchanged.
 
     python tests/check_sample_data.py
 """
@@ -13,7 +14,10 @@ from pathlib import Path
 
 root = Path(sys.argv[1]) if len(sys.argv) > 1 else Path(__file__).resolve().parents[1]
 reg = json.loads((root / "sample_data" / "sample_registry.json").read_text(encoding="utf-8"))
-ref_sql = (root / "schema" / "reference_data.sql").read_text(encoding="utf-8")
+ref_files = sorted((root / "supabase" / "migrations").glob("*_insert_reference_data.sql"))
+assert len(ref_files) == 1, f"expected one reference-data migration, found {ref_files}"
+ref_sql = ref_files[0].read_text(encoding="utf-8")
+seed_sql = (root / "supabase" / "seed.sql").read_text(encoding="utf-8")
 
 
 def ref_codes(table):
@@ -39,6 +43,8 @@ for t in ("material_category", "material", "manufacturer", "product", "data_sour
 for c in reg["material_category"]:
     need(c["parent_id"] in cats | {None}, f"category parent {c}")
 mat_unit = {m["id"]: m["functional_unit"] for m in reg["material"]}
+names = [m["name"].lower() for m in reg["material"]]
+need(len(names) == len(set(names)), "duplicate material name (case-insensitive)")
 for m in reg["material"]:
     need(m["category_id"] in cats, f"material category {m['id']}")
     need(m["functional_unit"] in {"kg", "m3", "m2"}, f"material unit {m['id']}")
@@ -58,9 +64,14 @@ for d in reg["source_document"]:
     need(k not in keys, f"doc natural key {k}")
     keys.add(k)
 
+record_keys = set()
 for c in reg["carbon_coefficient"]:
     i = c["id"]
     need(c["material_id"] in mats, f"{i} material")
+    need(bool(c["source_record_id"]), f"{i} source_record_id is required")
+    rk = (c["source_document_id"], c["source_record_id"], c["gwp_indicator"])
+    need(rk not in record_keys, f"{i} duplicate source record {rk}")
+    record_keys.add(rk)
     need(c["source_document_id"] in docs, f"{i} document")
     need(c["geography_code"] in geos, f"{i} geography")
     need(c["gwp_indicator"] in inds, f"{i} indicator")
@@ -72,6 +83,9 @@ for c in reg["carbon_coefficient"]:
     calc = D(str(c["declared_value"])) * mult / D(str(c["declared_quantity"])) * D(str(c["normalisation_factor"]))
     gwp = D(str(c["gwp_value"]))
     need(abs(gwp - calc) <= D("1e-6") * max(abs(gwp), 1), f"{i} normalisation {gwp} vs {calc}")
+
+raw_json = (root / "sample_data" / "sample_registry.json").read_text(encoding="utf-8")
+need("$json$\n" + raw_json + "$json$" in seed_sql, "supabase/seed.sql does not embed sample_registry.json unchanged")
 
 n = len(reg["carbon_coefficient"])
 need(n == 20, f"expected 20 coefficients, got {n}")

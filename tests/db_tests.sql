@@ -1,9 +1,9 @@
--- Database tests for the schema and sample data.
+-- Database tests for the Supabase migrations and seed.
 --
--- Run against a database that has schema.sql, reference_data.sql and
--- sample_data/seed.sql loaded:
+-- Run against a database built from supabase/migrations/*.sql and
+-- supabase/seed.sql (for example after `supabase db reset`):
 --
---   psql -d <db> -v ON_ERROR_STOP=1 -f tests/db_tests.sql
+--   psql "<connection string>" -v ON_ERROR_STOP=1 -q -f tests/db_tests.sql
 --
 -- Each test prints PASS or FAIL. The script raises an error (non-zero exit with
 -- ON_ERROR_STOP) if any test fails. Everything runs inside a transaction that
@@ -13,14 +13,17 @@ BEGIN;
 
 CREATE TEMP TABLE test_result (name text, passed boolean, detail text) ON COMMIT DROP;
 
--- A statement that must be rejected by the schema.
-CREATE FUNCTION pg_temp.expect_fail(label text, stmt text) RETURNS void AS $$
+-- A statement that must be rejected, by the named constraint (or with an
+-- error message containing the given text).
+CREATE FUNCTION pg_temp.expect_fail(label text, stmt text, expected_error text) RETURNS void AS $$
 BEGIN
     BEGIN
         EXECUTE stmt;
         INSERT INTO test_result VALUES (label, false, 'statement was accepted');
     EXCEPTION WHEN others THEN
-        INSERT INTO test_result VALUES (label, true, SQLSTATE || ' ' || left(SQLERRM, 80));
+        INSERT INTO test_result VALUES (label, strpos(SQLERRM, expected_error) > 0,
+            CASE WHEN strpos(SQLERRM, expected_error) > 0 THEN 'rejected by ' || expected_error
+                 ELSE 'wrong error: ' || left(SQLERRM, 100) END);
     END;
 END $$ LANGUAGE plpgsql;
 
@@ -33,8 +36,9 @@ BEGIN
                                     'expected ' || coalesce(expected, 'NULL') || ', got ' || coalesce(actual, 'NULL'));
 END $$ LANGUAGE plpgsql;
 
--- Selection query from docs/data-model.md section 7, with the validity filter
--- fixed at a date so the result does not change over time.
+-- The example selection query documented in docs/data-model.md section 7.
+-- It is documentation, not part of the database; the validity date is fixed
+-- so the result does not change over time.
 CREATE TEMP VIEW preferred AS
 SELECT DISTINCT ON (material_id) material_id, coefficient_id
 FROM v_coefficient
@@ -48,13 +52,24 @@ DO $tests$
 BEGIN
 
 -- ---------------------------------------------------------------------------
--- Sample data loaded as expected
+-- Seed imported as expected
 -- ---------------------------------------------------------------------------
-PERFORM pg_temp.expect_eq('20 coefficients loaded', 'SELECT count(*) FROM carbon_coefficient', '20');
-PERFORM pg_temp.expect_eq('15 materials loaded', 'SELECT count(*) FROM material', '15');
+PERFORM pg_temp.expect_eq('20 coefficients imported', 'SELECT count(*) FROM carbon_coefficient', '20');
+PERFORM pg_temp.expect_eq('15 materials imported', 'SELECT count(*) FROM material', '15');
+PERFORM pg_temp.expect_eq('13 source documents imported', 'SELECT count(*) FROM source_document', '13');
+PERFORM pg_temp.expect_eq('60 module rows imported (20 x A1-A3)', 'SELECT count(*) FROM carbon_coefficient_module', '60');
 PERFORM pg_temp.expect_eq('view returns one row per coefficient', 'SELECT count(*) FROM v_coefficient', '20');
-PERFORM pg_temp.expect_eq('every coefficient covers at least one module',
-  'SELECT count(*) FROM v_coefficient WHERE modules IS NULL', '0');
+PERFORM pg_temp.expect_eq('several datasets for one material (32 MPa concrete)',
+  $q$SELECT count(*) FROM carbon_coefficient WHERE material_id = 'concrete-ready-mix-32mpa'$q$, '3');
+PERFORM pg_temp.expect_eq('original declared value kept (rebar: 1.24 tCO2e per t)',
+  $q$SELECT declared_value || ' ' || declared_value_unit || ' per ' || declared_quantity || ' ' || declared_unit
+     FROM carbon_coefficient WHERE id = 'coef-0007'$q$, '1.24 tCO2e per 1 t');
+PERFORM pg_temp.expect_eq('source attributes kept (EPD production route)',
+  $q$SELECT source_attributes ->> 'production_route' FROM source_document WHERE id = 'doc-epd-0004'$q$, 'EAF');
+PERFORM pg_temp.expect_eq('Australian geographies: AU plus 8 states and territories',
+  'SELECT count(*) FROM geography WHERE is_australian', '9');
+PERFORM pg_temp.expect_eq('18 of 20 datasets apply in Australia',
+  'SELECT count(*) FROM v_coefficient WHERE is_australian', '18');
 PERFORM pg_temp.expect_eq('five source types in priority order',
   $q$SELECT string_agg(code, ' > ' ORDER BY priority_rank) FROM source_type$q$,
   'EPD > PCF > NABERS > AUSLCI > CUSTOM');
@@ -63,73 +78,173 @@ PERFORM pg_temp.expect_eq('brick EPD reported as expired',
   'coef-0013');
 
 -- ---------------------------------------------------------------------------
--- Selection query from docs/data-model.md section 7 (view defined above)
+-- Documented example selection query (docs only; view defined above)
 -- ---------------------------------------------------------------------------
-
-
-PERFORM pg_temp.expect_eq('selection returns 8 materials', 'SELECT count(*) FROM preferred', '8');
-PERFORM pg_temp.expect_eq('Australian EPD beats custom fallback (cement)',
+PERFORM pg_temp.expect_eq('example selection returns 8 materials', 'SELECT count(*) FROM preferred', '8');
+PERFORM pg_temp.expect_eq('Australian EPD ranks above custom fallback (cement)',
   $q$SELECT coefficient_id FROM preferred WHERE material_id = 'cement-general-purpose'$q$, 'coef-0005');
-PERFORM pg_temp.expect_eq('Australian NABERS beats custom fallback (aluminium)',
+PERFORM pg_temp.expect_eq('Australian NABERS ranks above custom fallback (aluminium)',
   $q$SELECT coefficient_id FROM preferred WHERE material_id = 'aluminium-extrusion'$q$, 'coef-0011');
-PERFORM pg_temp.expect_eq('no custom value selected while Australian data exists',
-  $q$SELECT count(*) FROM preferred p JOIN v_coefficient v USING (coefficient_id) WHERE v.source_type = 'CUSTOM'$q$, '0');
 
 -- ---------------------------------------------------------------------------
--- Constraints reject invalid data
+-- Access control (Supabase API)
 -- ---------------------------------------------------------------------------
-PERFORM pg_temp.expect_fail('unit differs from material functional unit',
-  $q$INSERT INTO carbon_coefficient (id, material_id, source_document_id, geography_code, gwp_indicator,
-     characterisation_method, system_boundary, data_specificity, declared_value, declared_quantity, declared_unit,
-     gwp_value, unit) VALUES ('x1','steel-reinforcing-bar','doc-epd-0004','AU','GWP-total','m','cradle-to-gate',
-     'product',1240,1,'m3',1240,'m3')$q$);
-PERFORM pg_temp.expect_fail('product belongs to a different material',
-  $q$INSERT INTO carbon_coefficient (id, material_id, product_id, source_document_id, geography_code, gwp_indicator,
-     characterisation_method, system_boundary, data_specificity, declared_value, declared_quantity, declared_unit,
-     gwp_value, unit) VALUES ('x2','cement-general-purpose','prd-reo-d500n','doc-epd-0004','AU','GWP-total','m',
-     'cradle-to-gate','product',1,1,'kg',1,'kg')$q$);
-PERFORM pg_temp.expect_fail('normalised value inconsistent with declared value',
-  $q$INSERT INTO carbon_coefficient (id, material_id, source_document_id, geography_code, gwp_indicator,
-     characterisation_method, system_boundary, data_specificity, declared_value, declared_value_unit,
-     declared_quantity, declared_unit, gwp_value, unit, normalisation_factor) VALUES ('x3','steel-reinforcing-bar',
-     'doc-epd-0004','AU','GWP-total','m','cradle-to-gate','product',1.24,'tCO2e',1,'t',1240,'kg',0.001)$q$);
-PERFORM pg_temp.expect_fail('unknown geography',
-  $q$INSERT INTO carbon_coefficient (id, material_id, source_document_id, geography_code, gwp_indicator,
-     characterisation_method, system_boundary, data_specificity, declared_value, declared_quantity, declared_unit,
-     gwp_value, unit) VALUES ('x4','steel-reinforcing-bar','doc-epd-0004','XX','GWP-total','m','cradle-to-gate',
-     'product',1,1,'kg',1,'kg')$q$);
-PERFORM pg_temp.expect_fail('unknown GWP indicator',
-  $q$INSERT INTO carbon_coefficient (id, material_id, source_document_id, geography_code, gwp_indicator,
-     characterisation_method, system_boundary, data_specificity, declared_value, declared_quantity, declared_unit,
-     gwp_value, unit) VALUES ('x5','steel-reinforcing-bar','doc-epd-0004','AU','GWP-made-up','m','cradle-to-gate',
-     'product',1,1,'kg',1,'kg')$q$);
-PERFORM pg_temp.expect_fail('zero declared quantity',
-  $q$INSERT INTO carbon_coefficient (id, material_id, source_document_id, geography_code, gwp_indicator,
-     characterisation_method, system_boundary, data_specificity, declared_value, declared_quantity, declared_unit,
-     gwp_value, unit) VALUES ('x6','steel-reinforcing-bar','doc-epd-0004','AU','GWP-total','m','cradle-to-gate',
-     'product',1,0,'kg',1,'kg')$q$);
-PERFORM pg_temp.expect_fail('invalid data_specificity',
-  $q$INSERT INTO carbon_coefficient (id, material_id, source_document_id, geography_code, gwp_indicator,
-     characterisation_method, system_boundary, data_specificity, declared_value, declared_quantity, declared_unit,
-     gwp_value, unit) VALUES ('x7','steel-reinforcing-bar','doc-epd-0004','AU','GWP-total','m','cradle-to-gate',
-     'excellent',1,1,'kg',1,'kg')$q$);
-PERFORM pg_temp.expect_fail('unknown life-cycle module',
-  $q$INSERT INTO carbon_coefficient_module VALUES ('coef-0007','A9')$q$);
-PERFORM pg_temp.expect_fail('duplicate document version (natural key)',
+PERFORM pg_temp.expect_eq('row-level security on every table',
+  $q$SELECT count(*) FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
+     WHERE n.nspname = 'public' AND c.relkind = 'r' AND NOT c.relrowsecurity$q$, '0');
+PERFORM pg_temp.expect_eq('every table has a public read policy',
+  $q$SELECT count(DISTINCT tablename) FROM pg_policies WHERE schemaname = 'public' AND cmd = 'SELECT'$q$, '12');
+PERFORM pg_temp.expect_eq('no policy allows writes',
+  $q$SELECT count(*) FROM pg_policies WHERE schemaname = 'public' AND cmd <> 'SELECT'$q$, '0');
+PERFORM pg_temp.expect_eq('view runs with the caller''s permissions',
+  $q$SELECT 'security_invoker=true' = ANY (reloptions) FROM pg_class WHERE relname = 'v_coefficient'$q$, 'true');
+
+-- ---------------------------------------------------------------------------
+-- updated_at is maintained
+-- ---------------------------------------------------------------------------
+UPDATE material SET description = description WHERE id = 'timber-glulam';
+PERFORM pg_temp.expect_eq('updated_at set on update',
+  $q$SELECT updated_at = now() AND updated_at > created_at FROM material WHERE id = 'timber-glulam'$q$, 'true');
+
+-- ---------------------------------------------------------------------------
+-- Duplicates are rejected
+-- ---------------------------------------------------------------------------
+PERFORM pg_temp.expect_fail('same source record imported twice',
+  $q$INSERT INTO carbon_coefficient (id, material_id, source_document_id, source_record_id, geography_code,
+     gwp_indicator, characterisation_method, system_boundary, data_specificity, declared_value,
+     declared_quantity, declared_unit, gwp_value, unit)
+     SELECT 'dup-1', material_id, source_document_id, source_record_id, geography_code, gwp_indicator,
+            characterisation_method, system_boundary, data_specificity, declared_value, declared_quantity,
+            declared_unit, gwp_value, unit
+     FROM carbon_coefficient WHERE id = 'coef-0001'$q$,
+  'uq_coefficient_source_record');
+PERFORM pg_temp.expect_fail('material name differing only in case',
+  $q$INSERT INTO material (id, name, category_id, functional_unit)
+     VALUES ('rebar-copy', 'STEEL REINFORCING BAR', 'metals.steel', 'kg')$q$,
+  'ux_material_name');
+PERFORM pg_temp.expect_fail('duplicate document version',
   $q$INSERT INTO source_document (id, data_source_id, external_id, title, version)
-     VALUES ('dup','epd-australasia','EPD-EXAMPLE-0004','dup','1.0')$q$);
+     VALUES ('dup', 'epd-australasia', 'EPD-EXAMPLE-0004', 'dup', '1.0')$q$,
+  'source_document_data_source_id_external_id_version_key');
+PERFORM pg_temp.expect_fail('two sibling categories with the same name',
+  $q$INSERT INTO material_category (id, parent_id, name) VALUES ('metals.steel2', 'metals', 'Steel')$q$,
+  'material_category_parent_id_name_key');
+PERFORM pg_temp.expect_fail('duplicate source priority rank',
+  $q$INSERT INTO source_type VALUES ('OTHER', 'Other', 1, NULL)$q$,
+  'source_type_priority_rank_key');
+
+-- ---------------------------------------------------------------------------
+-- Invalid data is rejected
+-- ---------------------------------------------------------------------------
+PERFORM pg_temp.expect_fail('coefficient without a source record id',
+  $q$INSERT INTO carbon_coefficient (id, material_id, source_document_id, geography_code, gwp_indicator,
+     characterisation_method, system_boundary, data_specificity, declared_value, declared_quantity, declared_unit,
+     gwp_value, unit) VALUES ('x0', 'steel-reinforcing-bar', 'doc-epd-0004', 'AU', 'GWP-total', 'm',
+     'cradle-to-gate', 'product', 1, 1, 'kg', 1, 'kg')$q$,
+  'null value in column "source_record_id"');
+PERFORM pg_temp.expect_fail('unit differs from material functional unit',
+  $q$INSERT INTO carbon_coefficient (id, material_id, source_document_id, source_record_id, geography_code,
+     gwp_indicator, characterisation_method, system_boundary, data_specificity, declared_value,
+     declared_quantity, declared_unit, gwp_value, unit) VALUES ('x1', 'steel-reinforcing-bar', 'doc-epd-0004',
+     'r1', 'AU', 'GWP-total', 'm', 'cradle-to-gate', 'product', 1240, 1, 'm3', 1240, 'm3')$q$,
+  'carbon_coefficient_material_id_unit_fkey');
+PERFORM pg_temp.expect_fail('product belongs to a different material',
+  $q$INSERT INTO carbon_coefficient (id, material_id, product_id, source_document_id, source_record_id,
+     geography_code, gwp_indicator, characterisation_method, system_boundary, data_specificity, declared_value,
+     declared_quantity, declared_unit, gwp_value, unit) VALUES ('x2', 'cement-general-purpose', 'prd-reo-d500n',
+     'doc-epd-0004', 'r2', 'AU', 'GWP-total', 'm', 'cradle-to-gate', 'product', 1, 1, 'kg', 1, 'kg')$q$,
+  'carbon_coefficient_product_id_material_id_fkey');
+PERFORM pg_temp.expect_fail('normalised value inconsistent with declared value',
+  $q$INSERT INTO carbon_coefficient (id, material_id, source_document_id, source_record_id, geography_code,
+     gwp_indicator, characterisation_method, system_boundary, data_specificity, declared_value,
+     declared_value_unit, declared_quantity, declared_unit, gwp_value, unit, normalisation_factor)
+     VALUES ('x3', 'steel-reinforcing-bar', 'doc-epd-0004', 'r3', 'AU', 'GWP-total', 'm', 'cradle-to-gate',
+     'product', 1.24, 'tCO2e', 1, 't', 1240, 'kg', 0.001)$q$,
+  'ck_coefficient_normalisation');
+PERFORM pg_temp.expect_fail('unknown geography',
+  $q$INSERT INTO carbon_coefficient (id, material_id, source_document_id, source_record_id, geography_code,
+     gwp_indicator, characterisation_method, system_boundary, data_specificity, declared_value,
+     declared_quantity, declared_unit, gwp_value, unit) VALUES ('x4', 'steel-reinforcing-bar', 'doc-epd-0004',
+     'r4', 'XX', 'GWP-total', 'm', 'cradle-to-gate', 'product', 1, 1, 'kg', 1, 'kg')$q$,
+  'carbon_coefficient_geography_code_fkey');
+PERFORM pg_temp.expect_fail('unknown GWP indicator',
+  $q$INSERT INTO carbon_coefficient (id, material_id, source_document_id, source_record_id, geography_code,
+     gwp_indicator, characterisation_method, system_boundary, data_specificity, declared_value,
+     declared_quantity, declared_unit, gwp_value, unit) VALUES ('x5', 'steel-reinforcing-bar', 'doc-epd-0004',
+     'r5', 'AU', 'GWP-made-up', 'm', 'cradle-to-gate', 'product', 1, 1, 'kg', 1, 'kg')$q$,
+  'carbon_coefficient_gwp_indicator_fkey');
+PERFORM pg_temp.expect_fail('zero declared quantity',
+  $q$INSERT INTO carbon_coefficient (id, material_id, source_document_id, source_record_id, geography_code,
+     gwp_indicator, characterisation_method, system_boundary, data_specificity, declared_value,
+     declared_quantity, declared_unit, gwp_value, unit) VALUES ('x6', 'steel-reinforcing-bar', 'doc-epd-0004',
+     'r6', 'AU', 'GWP-total', 'm', 'cradle-to-gate', 'product', 1, 0, 'kg', 1, 'kg')$q$,
+  'carbon_coefficient_declared_quantity_check');
+PERFORM pg_temp.expect_fail('invalid data_specificity',
+  $q$INSERT INTO carbon_coefficient (id, material_id, source_document_id, source_record_id, geography_code,
+     gwp_indicator, characterisation_method, system_boundary, data_specificity, declared_value,
+     declared_quantity, declared_unit, gwp_value, unit) VALUES ('x7', 'steel-reinforcing-bar', 'doc-epd-0004',
+     'r7', 'AU', 'GWP-total', 'm', 'cradle-to-gate', 'excellent', 1, 1, 'kg', 1, 'kg')$q$,
+  'carbon_coefficient_data_specificity_check');
+PERFORM pg_temp.expect_fail('unknown life-cycle module',
+  $q$INSERT INTO carbon_coefficient_module VALUES ('coef-0007', 'A9')$q$,
+  'carbon_coefficient_module_module_code_fkey');
 PERFORM pg_temp.expect_fail('validity ends before it starts',
   $q$INSERT INTO source_document (id, data_source_id, external_id, title, version, valid_from, valid_until)
-     VALUES ('bad','epd-australasia','EPD-X','x','1','2025-01-01','2024-01-01')$q$);
+     VALUES ('bad', 'epd-australasia', 'EPD-X', 'x', '1', '2025-01-01', '2024-01-01')$q$,
+  'ck_source_document_validity');
+PERFORM pg_temp.expect_fail('source URL that is not http(s)',
+  $q$INSERT INTO source_document (id, data_source_id, external_id, title, version, url)
+     VALUES ('bad-url', 'epd-australasia', 'EPD-Y', 'y', '1', 'ftp://example.org/epd.pdf')$q$,
+  'source_document_url_check');
 PERFORM pg_temp.expect_fail('invalid redistribution value',
   $q$INSERT INTO data_source (id, source_type, name, publisher, redistribution)
-     VALUES ('bad','EPD','x','x','maybe')$q$);
+     VALUES ('bad', 'EPD', 'x', 'x', 'maybe')$q$,
+  'data_source_redistribution_check');
 PERFORM pg_temp.expect_fail('unsupported normalised unit',
-  $q$INSERT INTO material (id, name, category_id, functional_unit) VALUES ('pipe','Pipe','metals','m')$q$);
-PERFORM pg_temp.expect_fail('duplicate source priority rank',
-  $q$INSERT INTO source_type VALUES ('OTHER','Other',1,NULL)$q$);
+  $q$INSERT INTO material (id, name, category_id, functional_unit) VALUES ('pipe', 'Pipe', 'metals', 'm')$q$,
+  'material_functional_unit_check');
+PERFORM pg_temp.expect_fail('material id that is not a slug',
+  $q$INSERT INTO material (id, name, category_id, functional_unit) VALUES ('Steel Pipe', 'Steel pipe', 'metals', 'kg')$q$,
+  'material_id_check');
+PERFORM pg_temp.expect_fail('ABN that is not 11 digits',
+  $q$INSERT INTO manufacturer (id, name, abn) VALUES ('m-bad', 'Bad ABN Pty Ltd', '1234')$q$,
+  'manufacturer_abn_check');
+PERFORM pg_temp.expect_fail('Australian flag inconsistent with geography code',
+  $q$INSERT INTO geography (code, name, parent_code, is_australian) VALUES ('AU-ZZ', 'Nowhere', 'AU', false)$q$,
+  'ck_geography_is_australian');
 
 END $tests$;
+
+-- ---------------------------------------------------------------------------
+-- Supabase API role: anon can read but not write. Runs only where the role
+-- exists (Supabase); skipped on plain PostgreSQL.
+-- ---------------------------------------------------------------------------
+DO $anon$
+DECLARE
+    n int;
+    write_blocked boolean;
+BEGIN
+    IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'anon')
+       OR NOT has_table_privilege('anon', 'material', 'SELECT') THEN
+        RAISE NOTICE 'Supabase anon role not set up: API access tests skipped';
+        RETURN;
+    END IF;
+    EXECUTE 'SET LOCAL ROLE anon';
+    SELECT count(*) INTO n FROM material;
+    BEGIN
+        INSERT INTO material (id, name, category_id, functional_unit)
+        VALUES ('anon-test', 'Anon test', 'metals', 'kg');
+        write_blocked := false;
+    EXCEPTION WHEN insufficient_privilege THEN
+        write_blocked := true;
+    END;
+    EXECUTE 'RESET ROLE';
+    INSERT INTO test_result VALUES
+        ('anon (public API) can read materials', n = 15, 'read ' || n || ' rows'),
+        ('anon (public API) cannot insert', write_blocked,
+         CASE WHEN write_blocked THEN 'permission denied' ELSE 'insert was accepted' END);
+END
+$anon$;
 
 -- ---------------------------------------------------------------------------
 -- Report

@@ -4,9 +4,9 @@ An open-source registry of **embodied carbon coefficients for Australian constru
 
 Carbon Aggregator collects Global Warming Potential (GWP) figures for construction materials and products from several sources. It keeps each figure separate, together with its provenance, and puts them in one consistent structure. Other applications, such as architectural carbon calculators and BIM tools, can then use the data programmatically.
 
-> **Project status: data model.** This repository contains the proposed relational data model and an illustrative sample dataset. There is no application, API or ingestion pipeline yet.
+> **Project status: database (Stage 2).** The data model is implemented as a Supabase (PostgreSQL) database, built entirely from SQL migrations and a seed of illustrative sample data. There is no application, custom API or ingestion pipeline yet.
 
-**▶ [Try the interactive demo](https://victorbunster.github.io/carbon-aggregator/demo/)**. It runs the real schema and sample data in PostgreSQL inside your browser. You can browse materials, compare sources, change the selection rule, try a simple carbon calculator and run SQL queries. Nothing needs to be installed.
+**▶ [Try the interactive demo](https://victorbunster.github.io/carbon-aggregator/demo/)**. It builds the database from the real migrations and seed, in PostgreSQL running inside your browser. You can browse materials, compare sources, change the selection rule, try a simple carbon calculator and run SQL queries. Nothing needs to be installed.
 
 ---
 
@@ -38,19 +38,19 @@ carbon_aggregator/
 ├── docs/
 │   └── data-model.md          Data model: entities, relationships, JSON examples,
 │                              sample dataset, assumptions and limitations
-├── schema/
-│   ├── schema.sql             Relational schema (PostgreSQL 15+)
-│   └── reference_data.sql     Lookup values: source priority, geographies,
-│                              life-cycle modules, GWP indicators (generated)
 ├── sample_data/
-│   ├── seed.sql               20 illustrative coefficient records (SQL, generated)
-│   ├── sample_registry.json   The same data as JSON, one array per entity (generated)
+│   ├── sample_registry.json   20 illustrative coefficient records as JSON (generated)
 │   └── coefficients_flat.csv  The same 20 records, one flat row each (generated)
 ├── scripts/
-│   └── generate_sample_data.py  Source of truth for reference and sample data
+│   └── generate_sample_data.py  Source of truth for the sample data and seed
+├── supabase/                  The database (see supabase/README.md)
+│   ├── config.toml            Supabase CLI settings
+│   ├── migrations/            Schema, reference data, read-only access (SQL)
+│   ├── seed.sql               Imports sample_registry.json (generated)
+│   └── examples/queries.sql   Material and dataset retrieval examples
 ├── tests/
 │   ├── check_sample_data.py   Integrity checks on the sample data (no database)
-│   └── db_tests.sql           Schema and constraint tests (PostgreSQL)
+│   └── db_tests.sql           Database tests: data, constraints, access (PostgreSQL)
 └── .github/workflows/
     └── tests.yml              Runs all checks on every push and pull request
 ```
@@ -111,7 +111,7 @@ classDiagram
     carbon_coefficient "1" --> "1..*" carbon_coefficient_module
 ```
 
-Each box lists the table's key fields. The numbers on each arrow show how many records connect (`*` means many, `0..1` means optional). All fields are in [schema/schema.sql](schema/schema.sql).
+Each box lists the table's key fields. The numbers on each arrow show how many records connect (`*` means many, `0..1` means optional). All fields are in the [schema migration](supabase/migrations/20261217000000_create_registry_schema.sql).
 
 The model keeps three things apart:
 
@@ -127,24 +127,34 @@ See **[docs/data-model.md](docs/data-model.md)** for the full design.
 
 ## Quick start
 
-You need PostgreSQL 15 or later.
+Full instructions, including setting up a hosted Supabase project, are in **[supabase/README.md](supabase/README.md)**.
+
+**With the Supabase CLI** (needs Docker). Run from the repository root:
+
+```sh
+supabase start       # applies supabase/migrations/ and loads supabase/seed.sql
+supabase db reset    # rebuilds the database from the repository at any time
+```
+
+**With plain PostgreSQL 15 or later:**
 
 ```sh
 createdb carbon_aggregator
-psql -d carbon_aggregator -v ON_ERROR_STOP=1 \
-     -f schema/schema.sql \
-     -f schema/reference_data.sql \
-     -f sample_data/seed.sql
+for f in supabase/migrations/*.sql supabase/seed.sql; do
+  psql -d carbon_aggregator -v ON_ERROR_STOP=1 -q --single-transaction -f "$f"
+done
 ```
 
-To list every coefficient with its provenance:
+To list every dataset with its provenance:
 
 ```sql
 SELECT coefficient_id, material_name, gwp_value, gwp_unit, gwp_indicator,
        modules, geography_code, source_type, source_identifier, dataset_version
 FROM v_coefficient
-ORDER BY material_id, source_priority;
+ORDER BY material_id, coefficient_id;
 ```
+
+More examples are in [supabase/examples/queries.sql](supabase/examples/queries.sql).
 
 ## Sample data
 
@@ -165,16 +175,21 @@ These are the main ones. The full list is in [docs/data-model.md §9](docs/data-
 - [x] Minimum viable data model and sample dataset
 - [x] Licence: MIT for code, CC BY 4.0 for documentation and data
 - [x] Automated tests for the schema and sample data
+- [x] Supabase database built from migrations, with a read-only public API
 - [ ] Licence review for each data source
 - [ ] Ingestion pipelines (EPD Australasia first)
-- [ ] Read-only API for calculators and BIM tools
+- [ ] Selection rules and an API designed for calculators and BIM tools
 - [ ] Mappings to external classification schemes
 
 ## Development
 
-### Changing reference or sample data
+### Changing the schema or reference data
 
-`schema/reference_data.sql` and everything in `sample_data/` are generated. Do not edit them by hand. Instead, edit the definitions in `scripts/generate_sample_data.py`, then regenerate:
+Add a new migration: `supabase migration new <short_description>`. Do not edit a migration that has already been applied. See [supabase/README.md](supabase/README.md#changing-the-database).
+
+### Changing sample data
+
+`supabase/seed.sql` and everything in `sample_data/` are generated. Do not edit them by hand. Instead, edit the definitions in `scripts/generate_sample_data.py`, then regenerate:
 
 ```sh
 python scripts/generate_sample_data.py
@@ -190,20 +205,19 @@ The integrity checks need only Python:
 python tests/check_sample_data.py
 ```
 
-The database tests need PostgreSQL 15 or later. They load the schema and sample data into an empty database, then run 23 tests: expected counts, the documented selection query, and 13 kinds of invalid data that the schema must reject. The test script rolls back its own changes.
+The database tests need a database built from the migrations and seed (see Quick start). They check the imported data, the documented example selection query, row-level security, duplicate and invalid records that must be rejected, and, on Supabase, that the public API role can read but not write. The script rolls back its own changes.
 
 ```sh
-createdb carbon_aggregator_test
-psql -d carbon_aggregator_test -v ON_ERROR_STOP=1 -q \
-     -f schema/schema.sql -f schema/reference_data.sql -f sample_data/seed.sql
-psql -d carbon_aggregator_test -v ON_ERROR_STOP=1 -q -f tests/db_tests.sql
+psql -d carbon_aggregator -v ON_ERROR_STOP=1 -q -f tests/db_tests.sql
+# on local Supabase:
+psql postgresql://postgres:postgres@127.0.0.1:54322/postgres -v ON_ERROR_STOP=1 -q -f tests/db_tests.sql
 ```
 
-GitHub Actions runs all of these on every push and pull request (`.github/workflows/tests.yml`). It also checks that the generated files are up to date.
+GitHub Actions runs all of these on every push and pull request (`.github/workflows/tests.yml`), on plain PostgreSQL 17 and on the Supabase CLI. It also checks that the generated files are up to date.
 
 ## Contributing
 
-The project is at the design stage. Feedback on the data model is the most useful contribution right now. Please open an issue to discuss changes to entities, fields or the source priority rules.
+The project is at an early stage. Feedback on the data model is the most useful contribution right now. Please open an issue to discuss changes to entities, fields or the source priority rules.
 
 ## Licence
 
@@ -211,8 +225,8 @@ The project uses two licences:
 
 | What | Licence |
 |---|---|
-| Code: the SQL in `schema/`, and any future application, API or ingestion code | [MIT](LICENSE) |
-| Documentation and data: `docs/`, `sample_data/` and this README | [CC BY 4.0](LICENSE-CC-BY-4.0) |
+| Code: the SQL in `supabase/` (except the sample data in `seed.sql`), scripts, tests, and any future application, API or ingestion code | [MIT](LICENSE) |
+| Documentation and data: `docs/`, `sample_data/`, the sample data in `supabase/seed.sql`, and the READMEs | [CC BY 4.0](LICENSE-CC-BY-4.0) |
 
 Copyright © 2026 Victor Bunster.
 

@@ -1,16 +1,15 @@
 # Data model: Australian Construction Embodied Carbon Registry
 
-Status: proposed minimum viable data model. It contains no application, API or ingestion code.
+Status: Stage 1 design (the minimum viable data model). Stage 2 implements it as a Supabase database: see [supabase/README.md](../supabase/README.md). Stage 2 also adds uniqueness and validation rules, which are described there.
 
 | File | Contents |
 |---|---|
-| [schema/schema.sql](../schema/schema.sql) | Relational schema (PostgreSQL 15+) |
-| [schema/reference_data.sql](../schema/reference_data.sql) | Lookup values: source types and their priority, geographies, life-cycle modules, GWP indicators |
-| [sample_data/seed.sql](../sample_data/seed.sql) | 20 illustrative coefficient records and their materials, products and sources |
-| [sample_data/sample_registry.json](../sample_data/sample_registry.json) | The same sample data as JSON, one array per entity |
+| [supabase/migrations/](../supabase/migrations/) | The schema (tables, keys, constraints, indexes, view), reference data, and access control, as Supabase migrations (PostgreSQL 15+) |
+| [supabase/seed.sql](../supabase/seed.sql) | Imports the sample dataset (the JSON file below) into the database |
+| [sample_data/sample_registry.json](../sample_data/sample_registry.json) | The 20 illustrative coefficient records and their materials, products and sources, as JSON, one array per entity |
 | [sample_data/coefficients_flat.csv](../sample_data/coefficients_flat.csv) | The 20 records flattened, one row each |
-| [scripts/generate_sample_data.py](../scripts/generate_sample_data.py) | Generates the reference data and all three sample-data files. Edit this, not the generated files |
-| [tests/](../tests/) | Integrity checks on the sample data, and database tests for the schema |
+| [scripts/generate_sample_data.py](../scripts/generate_sample_data.py) | Generates the JSON, the CSV and the seed. Edit this, not the generated files |
+| [tests/](../tests/) | Integrity checks on the sample data, and database tests |
 
 > **The sample data is illustrative.** Manufacturers, products, EPD numbers, record ids and document URLs are fictional. The GWP values only indicate typical Australian magnitudes. Do not use them for design or reporting.
 
@@ -307,7 +306,7 @@ This query is deliberately kept out of the schema. "Best" depends on the questio
 
 ## 8. Assumptions
 
-1. **PostgreSQL** is the target (jsonb, composite foreign keys, `DISTINCT ON`, `LATERAL`). The model itself is plain relational and can be ported to other databases.
+1. **PostgreSQL** is the target, hosted on Supabase (jsonb, composite foreign keys, `DISTINCT ON`, `LATERAL`). The model itself is plain relational and can be ported to other databases.
 2. **GWP only.** One coefficient is one indicator for one set of modules. If an EPD reports GWP-total, GWP-fossil and GWP-biogenic for A1–A3, C3 and D, that produces several coefficient rows from one document, not extra columns.
 3. **Normalised units are kg, m³ and m²**, and each material has exactly one. Materials whose natural unit is per metre (pipe, cable) or per item (doors, units) are out of scope until that list is extended. Adding a unit means changing two CHECK constraints.
 4. **Value units are kgCO2e (normalised) and kgCO2e or tCO2e (declared).**

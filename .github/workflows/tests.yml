@@ -9,9 +9,28 @@ permissions:
   contents: read
 
 jobs:
-  test:
+  files:
+    name: Generated files and sample data
     runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
 
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Generated files are up to date
+        run: |
+          python scripts/generate_sample_data.py
+          git diff --exit-code -- sample_data/ supabase/seed.sql \
+            || { echo "::error::Generated files are out of date. Run: python scripts/generate_sample_data.py"; exit 1; }
+
+      - name: Static checks on sample data
+        run: python tests/check_sample_data.py
+
+  postgres:
+    name: Migrations on PostgreSQL 17
+    runs-on: ubuntu-latest
     services:
       postgres:
         image: postgres:17
@@ -26,34 +45,51 @@ jobs:
           --health-interval 5s
           --health-timeout 5s
           --health-retries 10
-
     env:
       PGHOST: localhost
       PGUSER: postgres
       PGDATABASE: carbon_aggregator_test
-
     steps:
       - uses: actions/checkout@v4
 
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
-
-      - name: Generated files are up to date
+      - name: Apply migrations and seed
         run: |
-          python scripts/generate_sample_data.py
-          git diff --exit-code -- schema/reference_data.sql sample_data/ \
-            || { echo "::error::Generated files are out of date. Run: python scripts/generate_sample_data.py"; exit 1; }
-
-      - name: Static checks on sample data
-        run: python tests/check_sample_data.py
-
-      - name: Load schema and sample data into PostgreSQL
-        run: |
-          psql -v ON_ERROR_STOP=1 -q \
-            -f schema/schema.sql \
-            -f schema/reference_data.sql \
-            -f sample_data/seed.sql
+          for f in supabase/migrations/*.sql supabase/seed.sql; do
+            echo "Applying $f"
+            psql -v ON_ERROR_STOP=1 -q --single-transaction -f "$f"
+          done
 
       - name: Database tests
-        run: psql -v ON_ERROR_STOP=1 -f tests/db_tests.sql
+        run: psql -v ON_ERROR_STOP=1 -q -f tests/db_tests.sql
+
+      - name: Example queries run
+        run: psql -v ON_ERROR_STOP=1 -q -o /dev/null -f supabase/examples/queries.sql
+
+  supabase:
+    name: Supabase CLI (db reset)
+    runs-on: ubuntu-latest
+    env:
+      # Default credentials of the local Supabase development database.
+      DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:54322/postgres
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: supabase/setup-cli@v1
+        with:
+          version: latest
+
+      - name: Start the local Supabase database
+        run: supabase db start
+
+      - name: Rebuild it from the repository (migrations + seed)
+        run: supabase db reset
+
+      - name: Database tests (including anon API role)
+        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -q -f tests/db_tests.sql
+
+      - name: Example queries run
+        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -q -o /dev/null -f supabase/examples/queries.sql
+
+      - name: Stop Supabase
+        if: always()
+        run: supabase stop --no-backup

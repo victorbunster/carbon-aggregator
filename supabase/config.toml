@@ -1,0 +1,19 @@
+# Supabase CLI configuration for local development.
+# Settings not listed here use the Supabase CLI defaults.
+# Reference: https://supabase.com/docs/guides/local-development/cli/config
+
+project_id = "carbon-aggregator"
+
+[api]
+# Tables in the public schema are published through the REST API (read-only:
+# see migrations/*_enable_row_level_security.sql).
+schemas = ["public"]
+
+[db]
+port = 54322
+major_version = 17
+
+[db.seed]
+# Loaded after the migrations by `supabase start` and `supabase db reset`.
+enabled = true
+sql_paths = ["./seed.sql"]

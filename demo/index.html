@@ -197,7 +197,13 @@
 <script type="module">
 import { PGlite } from "https://cdn.jsdelivr.net/npm/@electric-sql/pglite@0.6.3/dist/index.js";
 
-const FILES = ["../schema/schema.sql", "../schema/reference_data.sql", "../sample_data/seed.sql"];
+// Built exactly like Supabase does: migrations in order, then the seed.
+const FILES = [
+  "../supabase/migrations/20261217000000_create_registry_schema.sql",
+  "../supabase/migrations/20261217000100_insert_reference_data.sql",
+  "../supabase/migrations/20261217000200_enable_row_level_security.sql",
+  "../supabase/seed.sql",
+];
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const unitLabel = (u) => ({ m3: "m³", m2: "m²", kg: "kg" }[u] || u);
@@ -242,7 +248,7 @@ async function boot() {
   try {
     db = new PGlite();
     for (const f of FILES) {
-      $("status").textContent = `Loading ${f.replace("../", "")}…`;
+      $("status").textContent = `Loading ${f.split("/").pop()}…`;
       const res = await fetch(f, { cache: "no-cache" });  // revalidate so data updates show at once
       if (!res.ok) throw new Error(`Could not fetch ${f} (${res.status})`);
       await db.exec(await res.text());
@@ -254,7 +260,7 @@ async function boot() {
                                LEFT JOIN material_category p ON p.id = c.parent_id
                                ORDER BY group_name, m.name`)).rows;
     state.materials = m;
-    $("status").textContent = `PostgreSQL is running in your browser, loaded from the repository's schema and sample data: ${n} coefficients for ${m.length} materials.`;
+    $("status").textContent = `PostgreSQL is running in your browser, built from the repository's Supabase migrations and seed: ${n} coefficients for ${m.length} materials.`;
     $("rule-sql").textContent = RULE_SQL;
     setupExplore(); setupCalc(); setupConsole();
     for (const id of ["f-indicator", "f-expired", "f-averages"]) $(id).addEventListener("change", refresh);
@@ -468,11 +474,11 @@ GROUP BY ds.id
 ORDER BY ds.redistribution, ds.name;`],
   ["Try to insert an invalid record", `-- The schema rejects a coefficient whose normalised value
 -- does not follow from its declared value (1.24 t/t should be 1.24 per kg)
-INSERT INTO carbon_coefficient (id, material_id, source_document_id, geography_code,
-  gwp_indicator, characterisation_method, system_boundary, data_specificity,
+INSERT INTO carbon_coefficient (id, material_id, source_document_id, source_record_id,
+  geography_code, gwp_indicator, characterisation_method, system_boundary, data_specificity,
   declared_value, declared_value_unit, declared_quantity, declared_unit,
   gwp_value, unit, normalisation_factor)
-VALUES ('bad-1', 'steel-reinforcing-bar', 'doc-epd-0004', 'AU', 'GWP-total',
+VALUES ('bad-1', 'steel-reinforcing-bar', 'doc-epd-0004', 'Table 3, test row', 'AU', 'GWP-total',
   'EF 3.1', 'cradle-to-gate', 'product', 1.24, 'tCO2e', 1, 't', 1240, 'kg', 0.001);`],
 ];
 
