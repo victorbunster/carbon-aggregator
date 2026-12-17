@@ -2,7 +2,7 @@
 
 The registry's public API is a read-only JSON API for carbon calculators, BIM tools and other applications. It has no server of its own: it is the `api_v1` schema of the database, served by Supabase's built-in REST layer (PostgREST). The schema is defined in [supabase/migrations/20261217000400_create_api_v1.sql](../supabase/migrations/20261217000400_create_api_v1.sql).
 
-> **Development and demo projects hold illustrative data.** Their values are fictional sample data. A production project holds only the curated real dataset, and publishes values only from sources classified `allowed` ([publication rules](#publication-rules-withheld-values-and-attribution)).
+> **Development projects hold illustrative data.** Their values are fictional sample data. A production project holds only the curated real dataset, and publishes values only from sources classified `allowed` ([publication rules](#publication-rules-withheld-values-and-attribution)).
 
 | Logical endpoint | REST URL (`GET`) | Returns |
 |---|---|---|

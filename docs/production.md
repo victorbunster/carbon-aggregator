@@ -4,8 +4,8 @@ The registry runs in two kinds of environment, built from the same migrations bu
 
 | Environment | Built from | Data | Used for |
 |---|---|---|---|
-| Development, CI, demo | `supabase/migrations/` + `supabase/seed.sql` | Illustrative sample data (fictional) | Local work, tests, the browser demo |
-| Production | `supabase/migrations/` + `supabase/real_data.sql` | The curated real dataset ([real_data/](../real_data/README.md)) | The public registry and API |
+| Development, CI | `supabase/migrations/` + `supabase/seed.sql` | Illustrative sample data (fictional) | Local work and tests |
+| Production, demo | `supabase/migrations/` + `supabase/real_data.sql` | The curated real dataset ([real_data/](../real_data/README.md)) | The public registry and API, and the [browser demo](https://victorbunster.github.io/carbon-aggregator/demo/) |
 
 **The sample seed never goes into production, and the real dataset never goes into a database holding sample data.** `supabase/real_data.sql` refuses to run on a database that contains the sample, and CI checks both builds.
 

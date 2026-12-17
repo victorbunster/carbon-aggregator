@@ -139,7 +139,7 @@
     </nav>
   </header>
 
-  <div class="notice"><b>Illustrative sample data.</b> Manufacturers, products, document numbers and links are fictional. Values only show typical magnitudes and must not be used for design or reporting.</div>
+  <div class="notice"><b>Real dataset, first release.</b> Values are transcribed from NABERS, AusLCI, EPD Australasia EPDs and Rebuilt PCFs and checked twice against each source; every value links to its source document. It is a sample of each source, not a complete registry: check the source document before using a value for design or reporting, and follow the publisher's terms shown with each value.</div>
   <div class="status" id="status">Starting PostgreSQL in your browser…</div>
 
   <section class="card rule" aria-labelledby="rule-h">
@@ -149,15 +149,14 @@
       <label>Assessment date <input type="date" id="f-date"></label>
       <label>Indicator
         <select id="f-indicator">
-          <option value="GWP-total" selected>GWP-total (EN 15804+A2)</option>
-          <option value="GWP-GHG">GWP-GHG (IPCC, biogenic excluded)</option>
-          <option value="GWP">GWP (EN 15804+A1)</option>
+          <option value="GWP-GHG" selected>GWP-GHG (IPCC, biogenic excluded)</option>
+          <option value="GWP-total">GWP-total (EN 15804+A2)</option>
+          <option value="GWP-fossil">GWP-fossil (EN 15804+A2)</option>
         </select>
       </label>
       <label>Modules
         <select id="f-modules">
           <option value="A1-A3" selected>A1–A3 (product stage)</option>
-          <option value="C1-C4">C1–C4 (end of life)</option>
         </select>
       </label>
       <label class="check"><input type="checkbox" id="f-nonau" checked> Allow international fallback data</label>
@@ -213,7 +212,7 @@
 <script type="module">
 import { PGlite } from "https://cdn.jsdelivr.net/npm/@electric-sql/pglite@0.6.3/dist/index.js";
 
-// Built exactly like Supabase does: migrations in order, then the seed.
+// Built like the production database: migrations in order, then the real dataset.
 const FILES = [
   "../supabase/migrations/20261217000000_create_registry_schema.sql",
   "../supabase/migrations/20261217000100_insert_reference_data.sql",
@@ -221,7 +220,8 @@ const FILES = [
   "../supabase/migrations/20261217000300_create_selection_engine.sql",
   "../supabase/migrations/20261217000400_create_api_v1.sql",
   "../supabase/migrations/20261217000500_enforce_publication_rules.sql",
-  "../supabase/seed.sql",
+  "../supabase/migrations/20261217000600_grant_withheld_reason_to_api_roles.sql",
+  "../supabase/real_data.sql",
 ];
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -292,10 +292,10 @@ async function boot() {
     const locs = (await db.query(`SELECT code, name FROM api_v1.geographies
                                   WHERE is_australian ORDER BY code = 'AU' DESC, code`)).rows;
     $("f-location").innerHTML = locs.map((l) =>
-      `<option value="${esc(l.code)}"${l.code === "AU-VIC" ? " selected" : ""}>${esc(l.code)} · ${esc(l.name)}</option>`).join("");
+      `<option value="${esc(l.code)}"${l.code === "AU-NSW" ? " selected" : ""}>${esc(l.code)} · ${esc(l.name)}</option>`).join("");
     $("f-date").value = today;
     $("rule-version").textContent = (await db.query("SELECT selection.rule_version() AS v")).rows[0].v;
-    $("status").textContent = `PostgreSQL is running in your browser, built from the repository's Supabase migrations and seed: ${n} datasets for ${m.length} materials. The selection engine and API functions are the same ones the REST API serves.`;
+    $("status").textContent = `PostgreSQL is running in your browser, built from the repository's Supabase migrations and the real dataset (supabase/real_data.sql): ${n} datasets for ${m.length} materials. The selection engine and API functions are the same ones the REST API serves.`;
     setupExplore(); setupCalc(); setupConsole();
     for (const id of ["f-location", "f-date", "f-indicator", "f-modules", "f-nonau"]) $(id).addEventListener("change", refresh);
     refresh();
@@ -326,7 +326,7 @@ function materialOptions(selected) {
 
 function setupExplore() {
   const sel = $("material");
-  sel.innerHTML = materialOptions("concrete-ready-mix-32mpa");
+  sel.innerHTML = materialOptions("concrete-in-situ-40-50mpa");
   sel.disabled = false;
   sel.addEventListener("change", renderExplore);
   $("tab-explore").addEventListener("click", (e) => {
@@ -443,11 +443,12 @@ async function renderExplore() {
 // ------------------------------------------------------------- calculator
 function setupCalc() {
   state.calcRows = [
-    { material: "concrete-ready-mix-32mpa", qty: 120 },
-    { material: "steel-reinforcing-bar", qty: 9600 },
-    { material: "plasterboard-10mm", qty: 850 },
-    { material: "aluminium-extrusion", qty: 1200 },
-    { material: "timber-glulam", qty: 40 },
+    { material: "concrete-in-situ-32-40mpa", qty: 120 },
+    { material: "steel-reinforcing", qty: 9600 },
+    { material: "masonry-clay-brick", qty: 18000 },
+    { material: "plasterboard", qty: 850 },
+    { material: "aluminium-extrusion-uncoated", qty: 1200 },
+    { material: "timber-glt-clt-hardwood", qty: 40 },
   ];
   $("calc-add").addEventListener("click", () => { state.calcRows.push({ material: state.materials[0].id, qty: 1 }); renderCalc(); });
   $("calc-rows").addEventListener("change", (e) => {
@@ -529,19 +530,19 @@ ORDER BY material_id, source_priority;`],
        f -> 'selected' ->> 'coefficient_id'   AS coefficient,
        f -> 'selected' ->> 'gwp_value'        AS gwp_value,
        f -> 'reason' ->> 'summary'            AS reason
-FROM api_v1.material_factor('concrete-ready-mix-32mpa', location => 'AU-VIC') f;`],
+FROM api_v1.material_factor('concrete-in-situ-40-50mpa', location => 'AU-SA') f;`],
   ["Every dataset ranked by the selection engine", `SELECT coefficient_id, geography_level, source_type, gwp_value,
        is_eligible, exclusion_reasons, rank
-FROM selection.candidates('concrete-ready-mix-32mpa', p_location => 'AU-NSW');`],
+FROM selection.candidates('concrete-in-situ-40-50mpa', p_location => 'AU-NSW', p_indicator => 'GWP-GHG');`],
   ["Product options for a designer (EPDs, PCFs)", `SELECT product_name, manufacturer_name, gwp_value, gwp_unit,
        is_compatible, rank, is_default_selection
-FROM api_v1.material_products('concrete-ready-mix-32mpa', location => 'AU-VIC');`],
+FROM api_v1.material_products('masonry-concrete-block', location => 'AU-NSW', indicator => 'GWP-fossil');`],
   ["Designer's choice of a lower-carbon product", `SELECT f ->> 'selection_mode'                AS mode,
        f -> 'selected' ->> 'product_name'     AS product,
        f -> 'selected' ->> 'gwp_value'        AS gwp_value,
        f -> 'reason' ->> 'summary'            AS reason
-FROM api_v1.material_factor('concrete-ready-mix-32mpa', location => 'AU-VIC',
-                            product_id => 'prd-readymix-n32-lc') f;`],
+FROM api_v1.material_factor('masonry-clay-brick', location => 'AU-NSW',
+                            product_id => 'prd-brickworks-wollert-bricks') f;`],
   ["Materials with more than one source", `SELECT material_name, count(*) AS coefficients,
        string_agg(source_type || ' ' || gwp_value || ' ' || gwp_unit, '  |  ' ORDER BY source_priority) AS values
 FROM v_coefficient
@@ -557,20 +558,27 @@ WHERE declared_unit <> unit OR declared_value_unit <> 'kgCO2e';`],
 FROM v_coefficient
 WHERE valid_until < current_date + interval '1 year'
 ORDER BY valid_until;`],
-  ["Values withheld by the API (licence)", `-- The API lists every dataset but withholds values from sources
--- not classified allowed (sample: two fictional PCFs).
-SELECT coefficient_id, product_name, redistribution, value_withheld,
-       gwp_value, withheld_reason, source_url
+  ["Licence and attribution per source", `-- The API withholds values from any source not classified allowed;
+-- every source in the real dataset is allowed, so none is withheld.
+SELECT data_source_name, source_type, redistribution, count(*) AS coefficients,
+       count(*) FILTER (WHERE value_withheld) AS withheld, min(attribution) AS attribution
 FROM api_v1.datasets
-ORDER BY value_withheld DESC, coefficient_id;`],
+GROUP BY 1, 2, 3
+ORDER BY 2;`],
+  ["Every source for one material (clay brick)", `SELECT source_type, coalesce(product_name, source_record_name) AS record, gwp_indicator,
+       gwp_value, gwp_unit, geography_code, source_identifier, valid_until
+FROM api_v1.datasets
+WHERE material_id = 'masonry-clay-brick'
+ORDER BY gwp_indicator, source_priority, gwp_value DESC;`],
   ["Try to insert an invalid record", `-- The schema rejects a coefficient whose normalised value
--- does not follow from its declared value (1.24 t/t should be 1.24 per kg)
+-- does not follow from its declared value (1060 kg per tonne is 1.06 per kg, not 1060)
 INSERT INTO carbon_coefficient (id, material_id, source_document_id, source_record_id,
   geography_code, gwp_indicator, characterisation_method, system_boundary, data_specificity,
   declared_value, declared_value_unit, declared_quantity, declared_unit,
   gwp_value, unit, normalisation_factor)
-VALUES ('bad-1', 'steel-reinforcing-bar', 'doc-epd-0004', 'Table 3, test row', 'AU', 'GWP-total',
-  'EF 3.1', 'cradle-to-gate', 'product', 1.24, 'tCO2e', 1, 't', 1240, 'kg', 0.001);`],
+SELECT 'bad-1', 'steel-reinforcing', id, 'test row', 'AU', 'GWP-total',
+  'EN 15804+A2', 'cradle-to-gate', 'product', 1060, 'kgCO2e', 1, 't', 1060, 'kg', 0.001
+FROM source_document WHERE external_id = 'EPD-IES-0025330:002';`],
 ];
 
 function setupConsole() {
