@@ -35,7 +35,7 @@ You need the [Supabase CLI](https://supabase.com/docs/guides/local-development/c
    psql "<connection string>" -v ON_ERROR_STOP=1 --single-transaction -f supabase/real_data.sql
    ```
 
-   The file loads into an empty registry. To change data later, add a migration or (from stage 6) use the ingestion pipeline: do not reload the file on top of existing data.
+   The file loads into an empty registry. To change data later, use the ingestion pipeline ([ingestion.md](ingestion.md)) or a migration: do not reload the file on top of existing data.
 
 4. **Configure the API** under **Project Settings → Data API** (the hosted project does not read `supabase/config.toml`):
    - **Exposed schemas:** `api_v1` only.
@@ -61,6 +61,7 @@ You need the [Supabase CLI](https://supabase.com/docs/guides/local-development/c
 |---|---|
 | Schema, API or selection rules | New migration in `supabase/migrations/`, tested in CI, then `supabase db push` |
 | A source is reclassified | Update the [source register](licensing/source-register.md) and `real_data/registry.json`, then apply the change to production with a migration (`UPDATE data_source SET redistribution = 'allowed', licence = '…', attribution = '…' WHERE id = '…'`) |
-| New real values | Add them to `real_data/registry.json` with their verification record, check, rebuild `supabase/real_data.sql`, and load the new records with a migration until stage 6 provides an import pipeline |
+| New or updated values from a source | Run its connector against production, review the staged run and approve it ([ingestion.md](ingestion.md)): `python -m ingestion run <source> …`, then `python -m ingestion approve <run> --by "<name>"`. Publication happens in one transaction and is recorded with the reviewer. |
+| Values curated by hand | Add them to `ingestion/custom/coefficients.json` and import them with the `custom` connector, or (for the original dataset) to `real_data/registry.json` with their verification record |
 
 Values from a source become visible in the API as soon as its `redistribution` is `allowed`, and are withheld again as soon as it is not, so reclassification is the single switch for publication.

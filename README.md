@@ -4,7 +4,7 @@ An open-source registry of **embodied carbon coefficients for Australian constru
 
 Carbon Aggregator collects Global Warming Potential (GWP) figures for construction materials and products from several sources. It keeps each figure separate, together with its provenance, and puts them in one consistent structure. The aggregator focuses on **process-based LCA** data: product EPDs, manufacturer PCFs, the NABERS national emission factors, AusLCI and generic (custom) factors. Other applications, such as architectural carbon calculators and BIM tools, can then use the data programmatically.
 
-> **Project status: licensing and first real data (Stage 5).** The registry is a Supabase (PostgreSQL) database built entirely from SQL migrations. It chooses a coefficient for a project with documented, explainable rules, and serves everything through a read-only, versioned REST API, with each value's source terms and attribution. The data sources have been reviewed and classified, and the first real dataset holds 229 coefficients from NABERS, AusLCI, 15 EPDs and 10 PCFs. The demo runs on this real dataset. There is no ingestion pipeline yet.
+> **Project status: ingestion (Stage 6).** The registry is a Supabase (PostgreSQL) database built entirely from SQL migrations. It chooses a coefficient for a project with documented, explainable rules, and serves everything through a read-only, versioned REST API, with each value's source terms and attribution. The data sources have been reviewed and classified, and the first real dataset holds 229 coefficients from NABERS, AusLCI, 15 EPDs and 10 PCFs. The demo runs on this real dataset. A Python ingestion framework imports new data from each source into a private staging area, where a maintainer reviews it and approves its publication.
 
 **▶ [Try the interactive demo](https://victorbunster.github.io/carbon-aggregator/demo/)**. It builds the database from the real migrations and the real dataset, in PostgreSQL running inside your browser. You can set a project's location and date, see which dataset the selection engine picks and why, choose a specific product instead, try a simple carbon calculator and run SQL queries. Nothing needs to be installed.
 
@@ -41,9 +41,13 @@ carbon_aggregator/
 │   ├── selection-rules.md     How one coefficient is chosen, with worked examples
 │   ├── api.md                 REST API reference, curl and JavaScript examples
 │   ├── production.md          How the production database is built (real data only)
+│   ├── ingestion.md           Importing data: connectors, review and approval
 │   ├── licensing/
 │   │   └── source-register.md   Terms and classification of every data source
 │   └── prompts/               Implementation briefs for roadmap stages 3-7
+├── ingestion/                 Import framework (python -m ingestion; see docs/ingestion.md)
+│   ├── connectors/            One connector per source
+│   └── mappings/              Source names → registry materials
 ├── real_data/
 │   ├── registry.json          The curated real dataset, with its verification record
 │   └── README.md              Rules for adding real values
@@ -60,8 +64,8 @@ carbon_aggregator/
 │   └── verify_auslci_browse.py  Checks the remaining AusLCI records against the AusLCI website
 ├── supabase/                  The database (see supabase/README.md)
 │   ├── config.toml            Supabase CLI settings (exposes the api_v1 schema)
-│   ├── migrations/            Schema, reference data, read-only access,
-│                              selection engine, api_v1, publication rules (SQL)
+│   ├── migrations/            Schema, reference data, read-only access, selection
+│                              engine, api_v1, publication rules, ingestion staging (SQL)
 │   ├── seed.sql               Imports sample_registry.json (generated; development)
 │   ├── real_data.sql          Imports real_data/registry.json (generated; production)
 │   └── examples/queries.sql   Material and dataset retrieval examples
@@ -73,7 +77,8 @@ carbon_aggregator/
 │   ├── selection_tests.sql    Selection engine and API function tests (PostgreSQL)
 │   ├── publication_tests.sql  Withheld values, attribution (PostgreSQL)
 │   ├── real_data_tests.sql    The production build with the real dataset (PostgreSQL)
-│   └── api_tests.py           REST API tests over HTTP (needs running Supabase)
+│   ├── api_tests.py           REST API tests over HTTP (needs running Supabase)
+│   └── ingestion/             Ingestion tests: offline fixtures, and staging on a throwaway database
 └── .github/workflows/
     └── tests.yml              Runs all checks on every push and pull request
 ```
@@ -237,7 +242,7 @@ These are the main ones. The full list is in [docs/data-model.md §9](docs/data-
 - [x] **3. Selection engine.** Apply the EPD → PCF → NABERS → AusLCI → custom priority order, with compatibility checks for GWP indicator, life-cycle modules, unit, validity date and geography. By default it picks the most conservative of equally ranked values; a designer can choose a specific product (EPD or PCF) instead. Every choice is explained ([docs/selection-rules.md](docs/selection-rules.md)).
 - [x] **4. API.** A stable, versioned API for calculators and BIM tools: search materials, list all of a material's datasets and product options, and get the selected coefficient ([docs/api.md](docs/api.md)).
 - [x] **5. Licensing and first real data.** Review and classification of each source ([register](docs/licensing/source-register.md)), publication rules enforced in the database and API, and a first real dataset: 46 NABERS national emission factors, 47 AusLCI construction processes, 15 EPDs from EPD Australasia and 10 Rebuilt PCFs (229 coefficients), each checked twice against the source ([real_data/](real_data/README.md)).
-- [ ] **6. Ingestion.** Python connectors (NABERS, AusLCI, EPDs, PCFs, custom fallback) that write to a private staging area with validation, duplicate detection and an approval step before anything is published.
+- [x] **6. Ingestion.** Python connectors (NABERS, AusLCI, EPD PDFs, Rebuilt PCFs, custom fallback) that write to a private staging area with validation, change detection and an approval step that publishes a run in one transaction; new document versions supersede old ones, never deleting them ([docs/ingestion.md](docs/ingestion.md)).
 - [ ] **7. Administration and maintenance.** Maintainer sign-in, a simple review page, corrections that never overwrite history, scheduled imports with monitoring and expiry alerts, data-quality reports, and mappings to Uniclass, NATSPEC and IFC.
 
 The implementation brief for each remaining stage is in [docs/prompts/](docs/prompts/).
@@ -277,13 +282,20 @@ psql -d production_check -v ON_ERROR_STOP=1 -q -f tests/real_data_tests.sql   # 
 # on local Supabase, use postgresql://postgres:postgres@127.0.0.1:54322/postgres as the database
 ```
 
+The ingestion tests run offline on synthetic fixtures. With `INGESTION_DB_TESTS=1` they also stage, approve and re-import runs on a database you name; they change it, so use a throwaway copy built from the migrations and `real_data.sql`:
+
+```sh
+python -m unittest discover -s tests/ingestion
+INGESTION_DB_TESTS=1 DATABASE_URL=postgresql://localhost/ingestion_check python -m unittest discover -s tests/ingestion
+```
+
 The REST API tests need a running Supabase (`supabase start`) and its anon key:
 
 ```sh
 SUPABASE_URL=http://127.0.0.1:54321 SUPABASE_ANON_KEY=<anon key> python tests/api_tests.py
 ```
 
-GitHub Actions runs all of these on every push and pull request (`.github/workflows/tests.yml`): the SQL tests on plain PostgreSQL 17, and everything, including the HTTP tests, on the full Supabase stack. It also checks that the generated files are up to date, checks the real dataset, and builds a production-like database from the migrations and the real dataset.
+GitHub Actions runs all of these on every push and pull request (`.github/workflows/tests.yml`): the SQL tests on plain PostgreSQL 17, and everything, including the HTTP tests, on the full Supabase stack. It also checks that the generated files are up to date, checks the real dataset, builds a production-like database from the migrations and the real dataset, and runs the ingestion tests (offline, and on a throwaway copy of that database).
 
 ## Contributing
 
@@ -295,8 +307,8 @@ The project uses two licences:
 
 | What | Licence |
 |---|---|
-| Code: the SQL in `supabase/` (except the sample data in `seed.sql`), scripts, tests, and any future application, API or ingestion code | [MIT](LICENSE) |
-| Documentation and the project's own data: `docs/`, `sample_data/`, the sample data in `supabase/seed.sql`, the registry's curation and custom factors, and the READMEs | [CC BY 4.0](LICENSE-CC-BY-4.0) |
+| Code: the SQL in `supabase/` (except the sample data in `seed.sql`), scripts, tests, the `ingestion/` package and its mapping files, and any future application or API code | [MIT](LICENSE) |
+| Documentation and the project's own data: `docs/`, `sample_data/`, the sample data in `supabase/seed.sql`, the registry's curation and custom factors (including `ingestion/custom/`), and the READMEs | [CC BY 4.0](LICENSE-CC-BY-4.0) |
 
 Copyright © 2026 Victor Bunster.
 

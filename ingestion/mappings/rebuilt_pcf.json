@@ -1,0 +1,175 @@
+{
+  "_about": "Rebuilt PCF reports: mapping decisions by report file id (the PDF's name). Reports not listed are matched by 'material_rules' or left for review.",
+  "report_url": "https://d13iozmloh5k2y.cloudfront.net/published-pcf-reports/{id}.pdf",
+  "material_rules": [
+    {
+      "all": [
+        "clay",
+        "brick"
+      ],
+      "material_id": "masonry-clay-brick"
+    },
+    {
+      "all": [
+        "masonry block"
+      ],
+      "material_id": "masonry-concrete-block"
+    }
+  ],
+  "reports": {
+    "a7027aea-ada6-4bd6-92f0-709bfea5a2e8": {
+      "product_page": "https://rebuilt.eco/product/1578b54c-0b38-4c1f-a1b3-8b6e87b1ea61",
+      "product": "Littlehampton Bricks and Pavers",
+      "description": "Average tonne of wire-cut, batch-fired clay brick and paver production (all colours and sizes).",
+      "manufacturer": "Littlehampton Clay Bricks and Pavers Pty Ltd",
+      "material_id": "masonry-clay-brick",
+      "data_specificity": "manufacturer-average",
+      "geography_code": "AU",
+      "record_name": "Littlehampton Bricks and Pavers",
+      "title": "Littlehampton Bricks and Pavers: Independently Verified Product Carbon Footprint (PCF) Full Report",
+      "plant": "Littlehampton (SA)",
+      "notes": "Rebuilt reports carry no registration number; the report's file id is used. Verified by Rebuilt's own LCA reviewers (ISO 14064-3, limited assurance), not by an EPD programme.",
+      "context": "Littlehampton Bricks and Pavers",
+      "stage_page": 4
+    },
+    "065de6c9-9717-4365-b4c2-6d25f60e16f9": {
+      "product_page": "https://rebuilt.eco/product/c252886d-e12d-42e7-9ee2-ace624097cf1",
+      "product": "Rebellion Red Clay Brick",
+      "description": "Clay fired brick.",
+      "manufacturer": "Selkirk Pty Ltd",
+      "material_id": "masonry-clay-brick",
+      "data_specificity": "product",
+      "geography_code": "AU",
+      "record_name": "Rebellion Red Clay Brick",
+      "title": "Rebellion Red Clay Brick: Independently Verified Product Carbon Footprint (PCF) Full Report",
+      "plant": "Ballarat North (VIC)",
+      "notes": "Rebuilt reports carry no registration number; the report's file id is used. Verified by Rebuilt's own LCA reviewers (ISO 14064-3, limited assurance), not by an EPD programme.",
+      "context": "Rebellion Red Clay Brick",
+      "stage_page": 4
+    },
+    "75d7ce39-888b-452b-93e3-3c4bf91fb2e2": {
+      "product_page": "https://rebuilt.eco/product/803fbca2-ad29-4f39-9a63-15cdc72855ee",
+      "product": "Krause Emperor Brick",
+      "description": "Elongated clay brick, 390 x 105 x 45 mm.",
+      "manufacturer": "The Krause Bricks Unit Trust",
+      "material_id": "masonry-clay-brick",
+      "data_specificity": "product",
+      "geography_code": "AU",
+      "record_name": "Krause Emperor Brick",
+      "title": "Krause Emperor Brick: Independently Verified Product Carbon Footprint (PCF) Full Report",
+      "plant": "Stawell (VIC)",
+      "notes": "Rebuilt reports carry no registration number; the report's file id is used. Verified by Rebuilt's own LCA reviewers (ISO 14064-3, limited assurance), not by an EPD programme.",
+      "context": "Krause Emperor Brick",
+      "stage_page": 4
+    },
+    "2eed9007-7c04-48bd-a28f-5b6e44316d51": {
+      "product_page": "https://rebuilt.eco/product/d2b3c5a5-c936-4578-b666-081fea68c387",
+      "product": "Baines Masonry All Products",
+      "description": "Average of the concrete masonry range: structural blocks, retaining wall systems, pavers and landscaping products.",
+      "manufacturer": "Baines Masonry Blocks Pty Ltd",
+      "material_id": "masonry-concrete-block",
+      "data_specificity": "manufacturer-average",
+      "geography_code": "AU",
+      "record_name": "Baines Masonry All Products",
+      "title": "Baines Masonry All Products: Independently Verified Product Carbon Footprint (PCF) Full Report",
+      "plant": "Appin (NSW)",
+      "notes": "Rebuilt reports carry no registration number; the report's file id is used. Verified by Rebuilt's own LCA reviewers (ISO 14064-3, limited assurance), not by an EPD programme.",
+      "context": "Baines Masonry All Products",
+      "stage_page": 5
+    },
+    "5ea465ab-2de5-42c4-9db6-eb6014b0a19f": {
+      "product_page": "https://rebuilt.eco/product/da0bd81d-95f1-4faf-ae4b-2e3079e8e14b",
+      "product": "20.42UNV structural masonry block",
+      "description": "390 x 190 x 190 structural masonry block.",
+      "manufacturer": "National Masonry Pty Ltd",
+      "material_id": "masonry-concrete-block",
+      "data_specificity": "product",
+      "geography_code": "AU",
+      "record_name": "20.42UNV structural masonry block",
+      "title": "20.42UNV structural masonry block: Independently Verified Product Carbon Footprint (PCF) Full Report",
+      "plant": "Deer Park (VIC)",
+      "notes": "Rebuilt reports carry no registration number; the report's file id is used. Verified by Rebuilt's own LCA reviewers (ISO 14064-3, limited assurance), not by an EPD programme.",
+      "context": "20.42UNV",
+      "stage_page": 4
+    },
+    "c904236d-f076-4ac3-936a-9235eb7eed62": {
+      "product_page": "https://rebuilt.eco/product/61014625-685f-4d32-b448-1e89acf16c43",
+      "product": "Grey Block",
+      "description": "Manufactured grey concrete block. Published to two decimal places.",
+      "manufacturer": "BCP Building Products",
+      "material_id": "masonry-concrete-block",
+      "data_specificity": "product",
+      "geography_code": "AU",
+      "record_name": "Grey Block",
+      "title": "Grey Block: Independently Verified Product Carbon Footprint (PCF) Full Report",
+      "plant": "South Bathurst (NSW)",
+      "notes": "Rebuilt reports carry no registration number; the report's file id is used. Verified by Rebuilt's own LCA reviewers (ISO 14064-3, limited assurance), not by an EPD programme.",
+      "context": "Grey Block",
+      "stage_page": 4
+    },
+    "9e674b5b-648b-49af-bee8-97a94fe871b4": {
+      "product_page": "https://rebuilt.eco/product/834b1b9f-1112-4844-8ba4-d8816dfb9210",
+      "product": "Natural Grey Products (masonry block range)",
+      "description": "Natural grey masonry block range, 100 to 300 mm series.",
+      "manufacturer": "Island Block & Paving",
+      "material_id": "masonry-concrete-block",
+      "data_specificity": "manufacturer-average",
+      "geography_code": "AU",
+      "record_name": "Natural Grey Products (masonry block range)",
+      "title": "Natural Grey Products (masonry block range): Independently Verified Product Carbon Footprint (PCF) Full Report",
+      "plant": "Perth (WA), as stated in the report",
+      "notes": "Rebuilt reports carry no registration number; the report's file id is used. Verified by Rebuilt's own LCA reviewers (ISO 14064-3, limited assurance), not by an EPD programme.",
+      "context": "Natural Grey Products",
+      "stage_page": 4
+    },
+    "433378e9-6c5f-4e97-95d7-33fe3b2a2c19": {
+      "product_page": "https://rebuilt.eco/product/015dd9d4-a55d-4895-8e7f-f54ac89d92cc",
+      "product": "Recycled Blokstone",
+      "description": "Engineered metre block with recycled content, for retaining, feature, screen and boundary walls.",
+      "manufacturer": "Midland Brick",
+      "material_id": "masonry-concrete-block",
+      "data_specificity": "product",
+      "geography_code": "AU",
+      "record_name": "Recycled Blokstone",
+      "title": "Recycled Blokstone: Independently Verified Product Carbon Footprint (PCF) Full Report",
+      "plant": "Hazelmere (WA)",
+      "notes": "Rebuilt reports carry no registration number; the report's file id is used. Verified by Rebuilt's own LCA reviewers (ISO 14064-3, limited assurance), not by an EPD programme.",
+      "context": "Recycled Blokstone",
+      "stage_page": 4
+    },
+    "f808b5a4-f2e9-41e6-8c66-548c2f4dff63": {
+      "product_page": "https://rebuilt.eco/product/587c9b89-f90c-4f46-b165-c6f039857095",
+      "product": "Cowra Concrete Products - Bricks, Blocks, Pavers, Retaining Walls (full factory)",
+      "description": "Full-factory average of vibrated concrete masonry: bricks, blocks, retaining walls, pavers, garden walling and edging.",
+      "manufacturer": "Cowra Concrete Products Pty Ltd",
+      "material_id": "masonry-concrete-block",
+      "data_specificity": "manufacturer-average",
+      "geography_code": "AU",
+      "record_name": "Cowra Concrete Products - Bricks, Blocks, Pavers, Retaining Walls (full factory)",
+      "title": "Cowra Concrete Products - Bricks, Blocks, Pavers, Retaining Walls (full factory): Independently Verified Product Carbon Footprint (PCF) Full Report",
+      "plant": "Cowra (NSW)",
+      "notes": "Rebuilt reports carry no registration number; the report's file id is used. Verified by Rebuilt's own LCA reviewers (ISO 14064-3, limited assurance), not by an EPD programme.",
+      "context": "Cowra Concrete Products - Bricks, Blocks",
+      "stage_page": 4
+    },
+    "625935ea-9aee-410f-870d-56f217781bec": {
+      "product_page": "https://rebuilt.eco/product/0741e9e9-e109-48ca-a50f-6dcf0a58f805",
+      "product": "Crafted Hardwoods Blackbutt",
+      "description": "Engineered hardwood billets of rotary-peeled PEFC-certified Blackbutt veneers bonded with a water-based nano-resin; 950.5 kg per m3.",
+      "manufacturer": "Crafted Hardwoods Pty Ltd",
+      "material_id": "timber-lvl",
+      "data_specificity": "product",
+      "geography_code": "AU",
+      "record_name": "Crafted Hardwoods Blackbutt",
+      "title": "Crafted Hardwoods Blackbutt: Independently Verified Product Carbon Footprint (PCF) Full Report",
+      "plant": "North Plympton (SA)",
+      "notes": "Veneer-based engineered hardwood billets, mapped to LVL (the closest registry material). Rebuilt reports carry no registration number; the report's file id is used. Verified by Rebuilt's own LCA reviewers (ISO 14064-3, limited assurance), not by an EPD programme.",
+      "context": "Crafted Hardwoods Blackbutt",
+      "stage_page": 4
+    }
+  },
+  "ignore": {
+    "1f37110a-bb30-4a1e-8669-ffed546eeda8": "Aptus mechanical coupler system: a steel component with no registry material (stage 5 decision).",
+    "6090e8e1-7aa3-4813-bf20-44f5326f5ace": "Natural Brick Lutyens: an unfired cement brick, not a clay brick (stage 5 decision)."
+  }
+}

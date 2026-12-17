@@ -1,0 +1,760 @@
+{
+  "_about": "EPD Australasia: mapping decisions for known EPDs, by registration number (product, material, geography and where each A1-A3 value is in the PDF). EPDs not listed are extracted heuristically and their material is matched by 'material_rules' or left for review.",
+  "material_rules": [
+    {
+      "all": [
+        "reinforcing"
+      ],
+      "material_id": "steel-reinforcing"
+    },
+    {
+      "all": [
+        "hot rolled",
+        "structural"
+      ],
+      "material_id": "steel-structural-hot-rolled"
+    },
+    {
+      "all": [
+        "plasterboard"
+      ],
+      "material_id": "plasterboard",
+      "unit": "m2"
+    },
+    {
+      "all": [
+        "fibre cement"
+      ],
+      "material_id": "fibre-cement-board",
+      "unit": "m2"
+    },
+    {
+      "all": [
+        "clay",
+        "brick"
+      ],
+      "material_id": "masonry-clay-brick"
+    },
+    {
+      "all": [
+        "general purpose",
+        "cement"
+      ],
+      "material_id": "cement-general-purpose"
+    },
+    {
+      "all": [
+        "aluminium",
+        "extru"
+      ],
+      "material_id": "aluminium-extrusion-uncoated"
+    }
+  ],
+  "epds": {
+    "EPD-IES-0029539:001": {
+      "file_name": "EPD-IES-0029539_001_HM_GE402BVMZ_2026-10-23.pdf",
+      "url": "https://epd-australasia.com/wp-content/uploads/2026/12/EPD-IES-0029539_001_HM_GE402BVMZ_2026-10-23.pdf",
+      "epd_page": "https://epd-australasia.com/epd/heidelberg-traino-the-switch-new-south-wales/",
+      "document": {
+        "title": "GE402BVMZ, Traino The Switch, New South Wales - Sydney (Heidelberg Materials)",
+        "version": "001",
+        "standard": "EN 15804:2012+A2:2019/AC:2021",
+        "pcr": "PCR 2019:14 Construction products, version 2.0.1; c-PCR-003 Concrete and concrete elements (EN 16757)",
+        "third_party_verified": true,
+        "publication_date": "2026-10-23",
+        "valid_from": "2026-10-23",
+        "valid_until": "2031-10-23",
+        "notes": "Project-specific EPD (project mixes for Traino The Switch, Sydney). Concrete plants: Artarmon, Pendle Hill, Thornleigh, Camellia, Pyrmont, Greenacre, Banksmeadow. The product table also lists 'Production site(s) Brisbane', which conflicts with the plant list; NSW is used as stated in the EPD title and scope."
+      },
+      "products": [
+        {
+          "name": "40MPa General - GE402BVMZ (Traino The Switch, NSW)",
+          "product_code": "GE402BVMZ",
+          "description": "40 MPa general-purpose project mix, density 2355 kg/m3.",
+          "manufacturer": "Heidelberg Materials Australia",
+          "material_id": "concrete-in-situ-32-40mpa",
+          "geography_code": "AU-NSW",
+          "data_specificity": "product",
+          "declared_unit": "m3",
+          "record_name": "40MPa General - GE402BVMZ (Traino The Switch, NSW)",
+          "values": {
+            "GWP-total": {
+              "page": 18,
+              "row": "GWP-tot kg",
+              "index": 0,
+              "context": "EPD Registration Number EPD-IES-0029539:001"
+            },
+            "GWP-GHG": {
+              "page": 19,
+              "row": "GWP-GHG kg",
+              "index": 0,
+              "context": "EPD Registration Number EPD-IES-0029539:001"
+            }
+          }
+        }
+      ]
+    },
+    "EPD-IES-0029540:001": {
+      "file_name": "EPD-IES-0029540_001_HM_GE502BYE0_2026-10-23.pdf",
+      "url": "https://epd-australasia.com/wp-content/uploads/2026/12/EPD-IES-0029540_001_HM_GE502BYE0_2026-10-23.pdf",
+      "epd_page": "https://epd-australasia.com/epd/heidelberg-traino-the-switch-new-south-wales/",
+      "document": {
+        "title": "GE502BYE0, Traino The Switch, New South Wales - Sydney (Heidelberg Materials)",
+        "version": "001",
+        "standard": "EN 15804:2012+A2:2019/AC:2021",
+        "pcr": "PCR 2019:14 Construction products, version 2.0.1; c-PCR-003 Concrete and concrete elements (EN 16757)",
+        "third_party_verified": true,
+        "publication_date": "2026-10-23",
+        "valid_from": "2026-10-23",
+        "valid_until": "2031-10-23",
+        "notes": "Project-specific EPD (project mixes for Traino The Switch, Sydney); same plants and the same 'Brisbane' production-site entry as EPD-IES-0029539."
+      },
+      "products": [
+        {
+          "name": "50MPa General - GE502BYE0 (Traino The Switch, NSW)",
+          "product_code": "GE502BYE0",
+          "description": "50 MPa general-purpose project mix, density 2385 kg/m3.",
+          "manufacturer": "Heidelberg Materials Australia",
+          "material_id": "concrete-in-situ-40-50mpa",
+          "geography_code": "AU-NSW",
+          "data_specificity": "product",
+          "declared_unit": "m3",
+          "record_name": "50MPa General - GE502BYE0 (Traino The Switch, NSW)",
+          "values": {
+            "GWP-total": {
+              "page": 18,
+              "row": "GWP-tot kg",
+              "index": 0,
+              "context": "EPD Registration Number EPD-IES-0029540:001"
+            },
+            "GWP-GHG": {
+              "page": 19,
+              "row": "GWP-GHG kg",
+              "index": 0,
+              "context": "EPD Registration Number EPD-IES-0029540:001"
+            }
+          }
+        }
+      ]
+    },
+    "EPD-IES-0029980:001": {
+      "file_name": "EPD-IES-0029980_001_Holcim_SA_Adelaide_Metro_Precast_SP5501PSW_2026_06_10.pdf",
+      "url": "https://epd-australasia.com/wp-content/uploads/2026/06/EPD-IES-0029980_001_Holcim_SA_Adelaide_Metro_Precast_SP5501PSW_2026_06_10.pdf",
+      "epd_page": "https://epd-australasia.com/epd/holcim-australia-ready-mix-concrete-sa-adelaide-metro-standard-mixes/",
+      "document": {
+        "title": "Holcim ready-mix concrete, SA - Adelaide Metro - Precast Concrete - SP5501PSW",
+        "version": "001",
+        "standard": "EN 15804:2012+A2:2019/AC:2021",
+        "pcr": "PCR 2019:14 Construction products, version 2.0.1; c-PCR-003 Concrete and concrete elements",
+        "third_party_verified": true,
+        "publication_date": "2026-06-10",
+        "valid_from": "2026-06-10",
+        "valid_until": "2031-06-10",
+        "notes": "Production sites Brompton and Elizabeth (SA). The PDF writes the registration number as EPD-IES-29980:001. The EPD also reports GWP-GHG (IPCC AR5), kept in source_attributes."
+      },
+      "products": [
+        {
+          "name": "P550 10mm Superworkable Precast Concrete (SP5501PSW), Adelaide Metro",
+          "product_code": "SP5501PSW",
+          "description": "50 MPa superworkable ready-mix concrete for precast, 2442 kg/m3.",
+          "manufacturer": "Holcim (Australia) Pty Ltd",
+          "material_id": "concrete-in-situ-40-50mpa",
+          "geography_code": "AU-SA",
+          "data_specificity": "product",
+          "declared_unit": "m3",
+          "record_name": "P550 10mm Superworkable Precast Concrete (SP5501PSW), Adelaide Metro",
+          "values": {
+            "GWP-total": {
+              "page": 17,
+              "row": "GWP-Total kg",
+              "index": 0,
+              "context": "SP5501PSW"
+            },
+            "GWP-GHG": {
+              "page": 18,
+              "row": "GWP-GHG kg",
+              "index": 0,
+              "context": "1m3 of ready-mix concrete",
+              "ar5": {
+                "page": 18,
+                "row": "GWP-GHG (AR5) kg",
+                "index": 0
+              }
+            }
+          }
+        }
+      ]
+    },
+    "EPD-IES-0025330:002": {
+      "file_name": "EPD-IES-0025330-002_InfraBuild_Reinforcing-bar-500N_2026-07-15.pdf",
+      "url": "https://epd-australasia.com/wp-content/uploads/2025/12/EPD-IES-0025330-002_InfraBuild_Reinforcing-bar-500N_2026-07-15.pdf",
+      "epd_page": "https://epd-australasia.com/epd/reinforcing-bar-500n-by-infrabuild/",
+      "document": {
+        "title": "Reinforcing bar (500N) by InfraBuild",
+        "version": "002",
+        "standard": "EN 15804:2012+A2:2019/AC:2021",
+        "pcr": "PCR 2019:14 Construction products, version 2.0.1",
+        "third_party_verified": true,
+        "publication_date": "2026-07-15",
+        "valid_from": "2025-12-12",
+        "valid_until": "2030-12-11",
+        "notes": "Version 002 (2026-07-15) updates results for a new power purchase agreement at the Laverton sites; version 001 registered 2025-12-12. EAF steel from Laverton (VIC) and Rooty Hill (NSW). The EPD also reports GWP-GHG (IPCC AR5), kept in source_attributes."
+      },
+      "products": [
+        {
+          "name": "Reinforcing Bar (500N)",
+          "product_code": null,
+          "description": "Grade 500N reinforcing bar, electric arc furnace route.",
+          "manufacturer": "InfraBuild Australia",
+          "material_id": "steel-reinforcing",
+          "geography_code": "AU",
+          "data_specificity": "product",
+          "declared_unit": "t",
+          "record_name": "Reinforcing Bar (500N)",
+          "values": {
+            "GWP-total": {
+              "page": 14,
+              "row": "GWP-total kg",
+              "index": 0,
+              "context": "Results for 1 tonne of 500N reinforcing bar"
+            },
+            "GWP-GHG": {
+              "page": 14,
+              "row": "GWP-GHG2 kg",
+              "index": 0,
+              "context": "Results for 1 tonne of 500N reinforcing bar",
+              "ar5": {
+                "page": 14,
+                "row": "GWP-GHG (IPCC AR5)3 kg",
+                "index": 0
+              }
+            }
+          }
+        }
+      ]
+    },
+    "EPD-IES-0032245:001": {
+      "file_name": "EPD-IES-0032245-001_OneSteel_Structural-and-Rail_2026-06-02.pdf",
+      "url": "https://epd-australasia.com/wp-content/uploads/2026/06/EPD-IES-0032245-001_OneSteel_Structural-and-Rail_2026-06-02.pdf",
+      "epd_page": "https://epd-australasia.com/epd/hot-rolled-structural-and-rail/",
+      "document": {
+        "title": "Hot Rolled Structural and Rail (OneSteel Manufacturing)",
+        "version": "001",
+        "standard": "EN 15804:2012+A2:2019/AC:2021",
+        "pcr": "PCR 2019:14 Construction products, version 2.0.1",
+        "third_party_verified": true,
+        "publication_date": "2026-06-01",
+        "valid_from": "2026-06-01",
+        "valid_until": "2031-06-01",
+        "notes": "Integrated steelmaking at Whyalla Steelworks (SA). The EPD reports one result for structural sections and rail. It also reports GWP-GHG (IPCC AR5), kept in source_attributes."
+      },
+      "products": [
+        {
+          "name": "Hot Rolled Structural and Rail",
+          "product_code": null,
+          "description": "Hot-rolled structural sections and rail, Whyalla.",
+          "manufacturer": "OneSteel Manufacturing Pty Ltd",
+          "material_id": "steel-structural-hot-rolled",
+          "geography_code": "AU",
+          "data_specificity": "product",
+          "declared_unit": "t",
+          "record_name": "Hot Rolled Structural and Rail",
+          "values": {
+            "GWP-total": {
+              "page": 24,
+              "row": "GWP-total kg",
+              "index": 0,
+              "context": "LCA results for 1 tonne of steel product"
+            },
+            "GWP-GHG": {
+              "page": 25,
+              "row": "GWP-GHG1 kg",
+              "index": 0,
+              "context": "HOT ROLLED STRUCTURAL AND RAIL Environmental Product Declaration",
+              "ar5": {
+                "page": 25,
+                "row": "GWP-GHG (IPCC AR5) kg",
+                "index": 0
+              }
+            }
+          }
+        }
+      ]
+    },
+    "S-P-00999": {
+      "file_name": "SP00999-Bluescope-EPD-Colorbond_EPD_v2_Mar23.pdf",
+      "url": "https://epd-australasia.com/wp-content/uploads/2018/04/SP00999-Bluescope-EPD-Colorbond_EPD_v2_Mar23.pdf",
+      "epd_page": "https://epd-australasia.com/epd/colorbond-steel/",
+      "document": {
+        "title": "COLORBOND steel for roofing and walling EPD (BlueScope)",
+        "version": "2.0",
+        "standard": "EN 15804:2012+A2:2019",
+        "pcr": "PCR 2019:14 Construction Products, version 1.11",
+        "third_party_verified": true,
+        "publication_date": "2023-03-20",
+        "valid_from": "2023-03-20",
+        "valid_until": "2028-03-20",
+        "notes": "Version 2.0 (2023-03-20); first published 2017-03-27. Results are per flat square metre; the 'A1-A3' column is used, not 'A1-A3 incl. rollforming'."
+      },
+      "products": [
+        {
+          "name": "COLORBOND steel for roofing and walling (XRW), 0.42 mm BMT",
+          "product_code": "XRW 0.42",
+          "description": "Prepainted metallic-coated (AM100) steel sheet, 0.42 mm base metal thickness, 3.46 kg/m2 flat.",
+          "manufacturer": "BlueScope Steel Ltd",
+          "material_id": "steel-sheet-painted",
+          "geography_code": "AU",
+          "data_specificity": "product",
+          "declared_unit": "m2",
+          "record_name": "COLORBOND steel for roofing and walling (XRW), 0.42 mm BMT",
+          "values": {
+            "GWP-total": {
+              "page": 16,
+              "row": "GWP-total kg",
+              "index": 0,
+              "context": "Product mass: 3.46 kg/m2 flat"
+            },
+            "GWP-GHG": {
+              "page": 16,
+              "row": "GWP-GHG41 kg",
+              "index": 0,
+              "context": "Product mass: 3.46 kg/m2 flat"
+            }
+          }
+        }
+      ]
+    },
+    "EPD-IES-0031050:001": {
+      "file_name": "EPD-IES-0031050-001_Capral_LocAl-Extruded-Aluminium-Profile_2026-04-28.pdf",
+      "url": "https://epd-australasia.com/wp-content/uploads/2026/05/EPD-IES-0031050-001_Capral_LocAl-Extruded-Aluminium-Profile_2026-04-28.pdf",
+      "epd_page": "https://epd-australasia.com/epd/capral-local-aluminium-extrusion/",
+      "document": {
+        "title": "LocAl Aluminium Extrusion from Capral",
+        "version": "001",
+        "standard": "EN 15804:2012+A2:2019/AC:2021",
+        "pcr": "PCR 2019:14 Construction products, version 2.0.1",
+        "third_party_verified": true,
+        "publication_date": "2026-04-28",
+        "valid_from": "2026-04-28",
+        "valid_until": "2031-04-27",
+        "notes": "Average of the product group. Extruded at Bremer Park (QLD) from LocAl lower-carbon primary billet from Aluminium Bahrain. Values are published to two significant figures."
+      },
+      "products": [
+        {
+          "name": "LocAl - AB mill finish extruded aluminium profile",
+          "product_code": "LocAl - AB",
+          "description": "Mill finish (no surface treatment) extruded aluminium profile.",
+          "manufacturer": "Capral Aluminium",
+          "material_id": "aluminium-extrusion-uncoated",
+          "geography_code": "AU",
+          "data_specificity": "manufacturer-average",
+          "declared_unit": "kg",
+          "record_name": "LocAl - AB mill finish extruded aluminium profile",
+          "values": {
+            "GWP-total": {
+              "page": 21,
+              "row": "GWPT kg",
+              "index": 0,
+              "context": "mill finish extruded aluminium profile"
+            },
+            "GWP-GHG": {
+              "page": 22,
+              "row": "GWP-GHG1 kg",
+              "index": 0,
+              "context": "mill finish extruded aluminium profile"
+            }
+          }
+        }
+      ]
+    },
+    "EPD-IES-0035080:001": {
+      "file_name": "EPD-IES-0035080-001_Victoria_GP_cement-2026-09-23.pdf",
+      "url": "https://epd-australasia.com/wp-content/uploads/2026/09/EPD-IES-0035080-001_Victoria_GP_cement-2026-09-23.pdf",
+      "epd_page": "https://epd-australasia.com/epd/victoria-gp-cement/",
+      "document": {
+        "title": "Victoria GP Cement (Boral Cement, Victoria)",
+        "version": "001",
+        "standard": "EN 15804:2012+A2:2019/AC:2021",
+        "pcr": "PCR 2019:14 Construction products, version 2.0.1; c-PCR-001 Cement and building limes (EN 16908)",
+        "third_party_verified": true,
+        "publication_date": "2026-09-23",
+        "valid_from": "2026-09-23",
+        "valid_until": "2031-09-22",
+        "notes": "Geelong Clinker Grinding Facility (VIC), supplying Victoria, South Australia and Tasmania; geographical scope Australia. The EPD Australasia web page lists the product as 'Blended High Grade Compaction Sand', which is a website error. The EPD also reports GWP-GHG (IPCC AR5), kept in source_attributes."
+      },
+      "products": [
+        {
+          "name": "Victoria GP Cement",
+          "product_code": null,
+          "description": "General purpose cement from the Geelong Clinker Grinding Facility.",
+          "manufacturer": "Boral",
+          "material_id": "cement-general-purpose",
+          "geography_code": "AU",
+          "data_specificity": "product",
+          "declared_unit": "t",
+          "record_name": "Victoria GP Cement",
+          "values": {
+            "GWP-total": {
+              "page": 15,
+              "row": "Global warming potential - total GWP - Total kg",
+              "index": 0,
+              "context": "results for one declared unit of Victoria GP Cement"
+            },
+            "GWP-GHG": {
+              "page": 16,
+              "row": "GWP-GHG GWP-GHG kg",
+              "index": 0,
+              "context": "Victoria GP Cement Boral",
+              "ar5": {
+                "page": 16,
+                "row": "GWP-GHG (IPCC AR5) GWP-GHG (AR5) kg",
+                "index": 0
+              }
+            }
+          }
+        }
+      ]
+    },
+    "EPD-IES-0015425:001": {
+      "file_name": "EPD-IES-0015425-001_CSR_Gyprock-Plasterboard_2024-11-22.pdf",
+      "url": "https://epd-australasia.com/wp-content/uploads/2024/12/EPD-IES-0015425-001_CSR_Gyprock-Plasterboard_2024-11-22.pdf",
+      "epd_page": "https://epd-australasia.com/epd/gypsum-plasterboard-products/",
+      "document": {
+        "title": "Gypsum Plasterboard Products manufactured by Gyprock (CSR)",
+        "version": "001",
+        "standard": "EN 15804:2012+A2:2019/AC:2021",
+        "pcr": "PCR 2019:14 Construction Products, version 1.3.4",
+        "third_party_verified": true,
+        "publication_date": "2024-11-22",
+        "valid_from": "2024-11-22",
+        "valid_until": "2029-11-22",
+        "notes": "Declared for the representative product Gyprock Standard 13 mm; other boards are given only as conversion factors and are not transcribed."
+      },
+      "products": [
+        {
+          "name": "Gyprock Standard 13 mm",
+          "product_code": null,
+          "description": "Standard gypsum plasterboard, 13 mm.",
+          "manufacturer": "CSR Building Products",
+          "material_id": "plasterboard",
+          "geography_code": "AU",
+          "data_specificity": "product",
+          "declared_unit": "m2",
+          "record_name": "Gyprock Standard 13 mm",
+          "values": {
+            "GWP-total": {
+              "page": 26,
+              "row": "GWP-total kg",
+              "index": 0,
+              "context": "Gyprock Standard - 13mm"
+            },
+            "GWP-GHG": {
+              "page": 28,
+              "row": "GWP-GHG kg",
+              "index": 0,
+              "context": "Gyprock Standard - 13mm"
+            }
+          }
+        }
+      ]
+    },
+    "S-P-07431": {
+      "file_name": "SP07431-Timberlink_EPD_StructuralSoftwood_Jun23.pdf",
+      "url": "https://epd-australasia.com/wp-content/uploads/2023/06/SP07431-Timberlink_EPD_StructuralSoftwood_Jun23.pdf",
+      "epd_page": "https://epd-australasia.com/epd/timberlink-structural-softwood-timber/",
+      "document": {
+        "title": "Timberlink Structural Softwood Timber",
+        "version": "1.0",
+        "standard": "EN 15804+A2:2019",
+        "pcr": "PCR 2019:14 Construction products, version 1.11",
+        "third_party_verified": true,
+        "publication_date": "2023-06-05",
+        "valid_from": "2023-06-05",
+        "valid_until": "2028-06-05",
+        "notes": "Radiata pine from Bell Bay (TAS) and Tarpeena (SA). GWP-total includes the biogenic carbon stored in the timber, so it is negative; the EPD's GWP-GHG is labelled 'IPCC AR5 GWP (excluding biogenic carbon)'."
+      },
+      "products": [
+        {
+          "name": "Timberlink Untreated Structural",
+          "product_code": null,
+          "description": "Sawn and planed kiln-dried radiata pine, untreated, 528 kg/m3 at 11.9% moisture.",
+          "manufacturer": "Timberlink Australia Pty Ltd",
+          "material_id": "timber-softwood",
+          "geography_code": "AU",
+          "data_specificity": "product",
+          "declared_unit": "m3",
+          "record_name": "Timberlink Untreated Structural",
+          "values": {
+            "GWP-total": {
+              "page": 12,
+              "row": "Global warming potential GWP kg",
+              "index": 0,
+              "context": "untreated"
+            },
+            "GWP-GHG": {
+              "page": 13,
+              "row": "IPCC AR5 GWP (excluding biogenic carbon) GWP-GHG kg",
+              "index": 0,
+              "context": "untreated"
+            }
+          }
+        }
+      ]
+    },
+    "EPD-IES-0018032:001": {
+      "file_name": "EPD-IES-0018032-001_ASH_MASSLAM_Laminated_Timber_2025_06_06.pdf",
+      "url": "https://epd-australasia.com/wp-content/uploads/2025/06/EPD-IES-0018032-001_ASH_MASSLAM_Laminated_Timber_2025_06_06.pdf",
+      "epd_page": "https://epd-australasia.com/epd/australian-sustainable-hardwoods-masslam-laminated-timber/",
+      "document": {
+        "title": "MASSLAM laminated timber from Australian Sustainable Hardwoods",
+        "version": "001",
+        "standard": "EN 15804:2012+A2:2019/AC:2021",
+        "pcr": "PCR 2019:14 Construction Products, version 1.3.4",
+        "third_party_verified": true,
+        "publication_date": "2025-06-06",
+        "valid_from": "2025-06-06",
+        "valid_until": "2030-06-05",
+        "notes": "Representative product MASSLAM SL35 / MASSLAM 45 untreated (Tasmanian Oak, 650 kg/m3), Heyfield (VIC). The PDF writes the registration number as IES-EPD-0018032:001. GWP-total includes stored biogenic carbon. The EPD also reports GWP-GHG (IPCC AR5), kept in source_attributes."
+      },
+      "products": [
+        {
+          "name": "MASSLAM SL35 / MASSLAM 45 (untreated)",
+          "product_code": "SL35 / 45",
+          "description": "Hardwood glue-laminated timber, Tasmanian Oak, 650 kg/m3.",
+          "manufacturer": "Australian Sustainable Hardwoods",
+          "material_id": "timber-glt-clt-hardwood",
+          "geography_code": "AU",
+          "data_specificity": "product",
+          "declared_unit": "m3",
+          "record_name": "MASSLAM SL35 / MASSLAM 45 (untreated)",
+          "values": {
+            "GWP-total": {
+              "page": 22,
+              "row": "Climate change - total GWP-total kg",
+              "index": 0,
+              "context": "Results for 1 m3 of MASSLAM SL35 / MASSLAM 45 untreated"
+            },
+            "GWP-GHG": {
+              "page": 23,
+              "row": "GWP-GHG 1 GWP-GHG 1 kg",
+              "index": 0,
+              "context": "Results for 1 m3 of MASSLAM SL35 / MASSLAM 45 untreated",
+              "ar5": {
+                "page": 23,
+                "row": "GWP-GHG (IPCC AR5) 2 GWP-GHG (IPCC AR5) 2 kg",
+                "index": 0
+              }
+            }
+          }
+        }
+      ]
+    },
+    "EPD-IES-0010936:002": {
+      "file_name": "EPD-IES-0010936-002_Brickworks_Wollert-Bricks_2025-05-20.pdf",
+      "url": "https://epd-australasia.com/wp-content/uploads/2024/12/EPD-IES-0010936-002_Brickworks_Wollert-Bricks_2025-05-20.pdf",
+      "epd_page": "https://epd-australasia.com/epd/brickworks-clay-bricks-and-pavers-made-in-australia/",
+      "document": {
+        "title": "Clay Bricks from Austral Bricks and Nubrik, Wollert, Victoria (Brickworks)",
+        "version": "002",
+        "standard": "EN 15804:2012+A2:2019/AC:2021",
+        "pcr": "PCR 2019:14 Construction Products, version 1.3.4",
+        "third_party_verified": true,
+        "publication_date": "2025-05-20",
+        "valid_from": "2024-11-26",
+        "valid_until": "2029-11-26",
+        "notes": "Average brick production at the Wollert plant (VIC); geographical scope Australia. Version 002 (2025-05-20); first issued 2024-11-26. The EPD also reports GWP-GHG (IPCC AR5), kept in source_attributes."
+      },
+      "products": [
+        {
+          "name": "Clay bricks, Wollert (VIC)",
+          "product_code": null,
+          "description": "Clay bricks from Austral Bricks and Nubrik, Wollert plant; average of the plant's products.",
+          "manufacturer": "Brickworks",
+          "material_id": "masonry-clay-brick",
+          "geography_code": "AU",
+          "data_specificity": "manufacturer-average",
+          "declared_unit": "t",
+          "record_name": "Clay bricks, Wollert (VIC)",
+          "values": {
+            "GWP-total": {
+              "page": 25,
+              "row": "GWP-total kg",
+              "index": 0,
+              "context": "for average brick production"
+            },
+            "GWP-GHG": {
+              "page": 25,
+              "row": "GWP-GHG kg",
+              "index": 0,
+              "context": "for average brick production",
+              "ar5": {
+                "page": 25,
+                "row": "GWP-GHG (IPCC AR5) kg",
+                "index": 0
+              }
+            }
+          }
+        }
+      ]
+    },
+    "EPD-IES-0010932:002": {
+      "file_name": "EPD-IES-0010932-002_Brickworks_Horsley-Park-Plant-1-Bricks_2025-05-20.pdf",
+      "url": "https://epd-australasia.com/wp-content/uploads/2024/12/EPD-IES-0010932-002_Brickworks_Horsley-Park-Plant-1-Bricks_2025-05-20.pdf",
+      "epd_page": "https://epd-australasia.com/epd/brickworks-clay-bricks-and-pavers-made-in-australia/",
+      "document": {
+        "title": "Clay Bricks from Austral Bricks, Plant 1, Horsley Park, New South Wales (Brickworks)",
+        "version": "002",
+        "standard": "EN 15804:2012+A2:2019/AC:2021",
+        "pcr": "PCR 2019:14 Construction Products, version 1.3.4",
+        "third_party_verified": true,
+        "publication_date": "2025-05-20",
+        "valid_from": "2024-11-26",
+        "valid_until": "2029-11-26",
+        "notes": "Average brick production at Plant 1, Horsley Park (NSW); geographical scope Australia. Version 002 (2025-05-20); first issued 2024-11-26. The EPD also reports GWP-GHG (IPCC AR5), kept in source_attributes."
+      },
+      "products": [
+        {
+          "name": "Clay bricks, Horsley Park Plant 1 (NSW)",
+          "product_code": null,
+          "description": "Clay bricks from Austral Bricks, Horsley Park Plant 1; average of the plant's products.",
+          "manufacturer": "Brickworks",
+          "material_id": "masonry-clay-brick",
+          "geography_code": "AU",
+          "data_specificity": "manufacturer-average",
+          "declared_unit": "t",
+          "record_name": "Clay bricks, Horsley Park Plant 1 (NSW)",
+          "values": {
+            "GWP-total": {
+              "page": 25,
+              "row": "GWP-total kg",
+              "index": 0,
+              "context": "for average brick production"
+            },
+            "GWP-GHG": {
+              "page": 25,
+              "row": "GWP-GHG kg",
+              "index": 0,
+              "context": "for average brick production",
+              "ar5": {
+                "page": 25,
+                "row": "GWP-GHG (IPCC AR5) kg",
+                "index": 0
+              }
+            }
+          }
+        }
+      ]
+    },
+    "S-P-05517": {
+      "file_name": "SP05517-Adbri-EPD-Masonry_Mar23.pdf",
+      "url": "https://epd-australasia.com/wp-content/uploads/2023/04/SP05517-Adbri-EPD-Masonry_Mar23.pdf",
+      "epd_page": "https://epd-australasia.com/epd/adbri-masonry-products/",
+      "document": {
+        "title": "Adbri Masonry Products EPD",
+        "version": "01",
+        "standard": "EN 15804+A2:2019",
+        "pcr": "PCR 2019:14 Construction Products, version 1.11; Concrete and concrete elements (EN 16757)",
+        "third_party_verified": true,
+        "publication_date": "2023-03-31",
+        "valid_from": "2023-03-31",
+        "valid_until": "2028-03-31",
+        "notes": "Results are reported per product group and plant. Two block plants are transcribed. In Table 8 the GWP columns are, in order, fossil, biogenic, luluc and total."
+      },
+      "products": [
+        {
+          "name": "Concrete blocks, Campbellfield (VIC)",
+          "product_code": null,
+          "description": "Besser blocks (200 mm series masonry blocks), Campbellfield plant.",
+          "manufacturer": "Adbri Limited",
+          "material_id": "masonry-concrete-block",
+          "geography_code": "AU-VIC",
+          "data_specificity": "manufacturer-average",
+          "declared_unit": "t",
+          "record_name": "Concrete blocks, Campbellfield (VIC)",
+          "values": {
+            "GWP-total": {
+              "page": 28,
+              "row": "BLOCK Campbellfield VIC",
+              "index": 3,
+              "context": "Campbellfield"
+            },
+            "GWP-GHG": {
+              "page": 30,
+              "row": "BLOCK Campbellfield VIC",
+              "index": 0,
+              "context": "Campbellfield"
+            }
+          }
+        },
+        {
+          "name": "Concrete blocks, Stapylton (QLD)",
+          "product_code": null,
+          "description": "Besser blocks (200 mm series masonry blocks), Stapylton plant.",
+          "manufacturer": "Adbri Limited",
+          "material_id": "masonry-concrete-block",
+          "geography_code": "AU-QLD",
+          "data_specificity": "manufacturer-average",
+          "declared_unit": "t",
+          "record_name": "Concrete blocks, Stapylton (QLD)",
+          "values": {
+            "GWP-total": {
+              "page": 28,
+              "row": "BLOCK Stapylton QLD",
+              "index": 3,
+              "context": "Stapylton"
+            },
+            "GWP-GHG": {
+              "page": 30,
+              "row": "BLOCK Stapylton QLD",
+              "index": 0,
+              "context": "Stapylton"
+            }
+          }
+        }
+      ]
+    },
+    "S-P-02052": {
+      "file_name": "SP02052-James-Hardie-EPD-AU-vJul23.pdf",
+      "url": "https://epd-australasia.com/wp-content/uploads/2020/10/SP02052-James-Hardie-EPD-AU-vJul23.pdf",
+      "epd_page": "https://epd-australasia.com/epd/fibre-cement-products-from-james-hardie-australia-pty-ltd/",
+      "document": {
+        "title": "Fibre Cement Products from James Hardie Australia Pty Ltd",
+        "version": "2023-07-17",
+        "standard": "EN 15804:2012+A2:2019",
+        "pcr": "PCR 2012:01 Construction products and construction services (EN 15804), as listed on the EPD Australasia page",
+        "third_party_verified": true,
+        "publication_date": "2023-07-17",
+        "valid_from": "2023-07-17",
+        "valid_until": "2028-07-17",
+        "notes": "Version date 2023-07-17; first published 2020-10-01. Results per square metre of installed product; the 'Tot.A1-A3' column is used."
+      },
+      "products": [
+        {
+          "name": "Villaboard Lining 9 mm",
+          "product_code": null,
+          "description": "Fibre cement internal wall lining, 9 mm.",
+          "manufacturer": "James Hardie Australia Pty Ltd",
+          "material_id": "fibre-cement-board",
+          "geography_code": "AU",
+          "data_specificity": "product",
+          "declared_unit": "m2",
+          "record_name": "Villaboard Lining 9 mm",
+          "values": {
+            "GWP-total": {
+              "page": 97,
+              "row": "GWP-total kg",
+              "index": 0,
+              "context": "Environmental Information for VillaboardTM Lining, 9 mm thick"
+            },
+            "GWP-GHG": {
+              "page": 97,
+              "row": "GWP-GHG36 kg",
+              "index": 0,
+              "context": "Environmental Information for VillaboardTM Lining, 9 mm thick"
+            }
+          }
+        }
+      ]
+    }
+  }
+}

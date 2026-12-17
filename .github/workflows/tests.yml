@@ -37,6 +37,9 @@ jobs:
       - name: Checks on the real dataset (licences, verification, no sample data)
         run: python tests/check_real_data.py
 
+      - name: Ingestion framework tests (offline, on fixtures)
+        run: python -m unittest discover -s tests/ingestion -v
+
   postgres:
     name: Migrations on PostgreSQL 17
     runs-on: ubuntu-latest
@@ -60,6 +63,10 @@ jobs:
       PGDATABASE: carbon_aggregator_test
     steps:
       - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
 
       - name: Apply migrations and seed
         run: |
@@ -91,6 +98,17 @@ jobs:
       - name: The real dataset is refused on a database holding sample data
         run: |
           ! psql -v ON_ERROR_STOP=1 -q --single-transaction -f supabase/real_data.sql
+
+      - name: Ingestion staging and publication (throwaway copy of the production build)
+        env:
+          PGDATABASE: ingestion_check
+          INGESTION_DB_TESTS: "1"
+        run: |
+          createdb ingestion_check
+          for f in supabase/migrations/*.sql supabase/real_data.sql; do
+            psql -v ON_ERROR_STOP=1 -q --single-transaction -f "$f"
+          done
+          python -m unittest discover -s tests/ingestion -v
 
   supabase:
     name: Supabase (database and REST API)

@@ -12,7 +12,8 @@ supabase/
 │   ├── 20261217000300_create_selection_engine.sql     selection schema: compatibility checks, ranking
 │   ├── 20261217000400_create_api_v1.sql               api_v1 schema: the public REST API
 │   ├── 20261217000500_enforce_publication_rules.sql   withhold values from sources not allowed
-│   └── 20261217000600_grant_withheld_reason_to_api_roles.sql   lets the API roles evaluate that rule
+│   ├── 20261217000600_grant_withheld_reason_to_api_roles.sql   lets the API roles evaluate that rule
+│   └── 20261217000700_create_ingestion_staging.sql    ingestion schema: staging, review, approval (private)
 ├── seed.sql                    imports the illustrative sample data (generated; development only)
 ├── real_data.sql               imports the real dataset (generated; production only)
 └── examples/
@@ -34,12 +35,13 @@ The brief asks for three tables: materials, carbon datasets and sources. Each ma
 | **Sources** | `data_source`, `source_document` | Who published a value (EPD programme, NABERS, AusLCI…) and the exact versioned document it came from |
 | Reference | `source_type`, `geography`, `lifecycle_module`, `gwp_indicator` | Controlled lists used by the tables above |
 
-Two more schemas hold no data, only views and functions over these tables:
+Three more schemas sit beside these tables:
 
 | Schema | What it holds |
 |---|---|
 | `selection` | The selection engine: chooses one dataset for a project and explains why ([selection-rules.md](../docs/selection-rules.md)). Internal. |
 | `api_v1` | The public API: views and functions served over REST ([api.md](../docs/api.md)). |
+| `ingestion` | Staging for the import framework: runs, retrieved files, staged records, and the approval functions that publish a run ([ingestion.md](../docs/ingestion.md)). Private: no API role can reach it. |
 
 ```
 material_category ──< material ──< product >── manufacturer

@@ -177,7 +177,8 @@ Reclassifying a source is a one-row change to `data_source` in a migration or th
 1. Extend the EPD sample (glass, CLT, insulation, more concrete regions) and decide how to keep EPD values current: EPD International's Downstream API (needs approval) or ECO Platform data services.
 2. PCFs: extend beyond masonry as more Rebuilt PCFs are published, and ask Rebuilt about a supported data route (API or MCP).
 3. AusLCI: replace the four browse-table processes (clinker, silica fume, poles) with values from the general V48 spreadsheet.
-4. Stage 6 ingestion uses only the access routes each publisher permits (§3, §4 and §5).
+4. Stage 6 ingestion uses only the access routes each publisher permits (§3, §4 and §5): the NABERS download, AusLCI files downloaded by a signed-in maintainer, EPD PDFs supplied locally (no automated access to epd-australasia.com, cl. 2.3.6), and named Rebuilt reports from its published-report host (no crawling of the marketplace). See [docs/ingestion.md](../ingestion.md#sources-and-access-routes).
+5. Request Downstream API access from the International EPD System, for structured ILCD+EPD data in place of PDF extraction.
 
 ## Change log
 
@@ -191,3 +192,4 @@ Reclassifying a source is a one-row change to `data_source` in a migration or th
 | 2026-12-17 | AusLCI V48 construction spreadsheet read (no licence statement in the file): 42 processes replaced with full-precision values and recycled aggregate added. |
 | 2026-12-17 | 15 EPDs from EPD Australasia added (16 products, 32 coefficients), checked against the PDFs. |
 | 2026-12-17 | Rebuilt terms reviewed; `rebuilt` data source added (**allowed**). 10 Rebuilt PCFs added (GWP-fossil), checked against the reports. |
+| 2026-12-17 | Stage 6 ingestion framework: one connector per source, using the access routes above. Imports refuse any data source not classified **allowed**. |

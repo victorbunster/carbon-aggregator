@@ -207,6 +207,7 @@ DECLARE
     table_blocked boolean;
     write_blocked boolean;
     engine_blocked boolean;
+    staging_hidden boolean;
     factor jsonb;
 BEGIN
     IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'anon')
@@ -214,6 +215,13 @@ BEGIN
         RAISE NOTICE 'Supabase anon role not set up: API access tests skipped';
         RETURN;
     END IF;
+    -- the ingestion staging schema (stage 6) is private: no API role can see it or call its functions
+    staging_hidden := NOT EXISTS (
+        SELECT 1 FROM unnest(ARRAY['anon', 'authenticated']) AS r(name)
+        WHERE EXISTS (SELECT 1 FROM pg_roles WHERE rolname = r.name)
+          AND (has_schema_privilege(r.name, 'ingestion', 'USAGE')
+               OR has_function_privilege(r.name, 'ingestion.approve(bigint, text, text, boolean)', 'EXECUTE')
+               OR has_table_privilege(r.name, 'ingestion.staged_record', 'SELECT')));
     EXECUTE 'SET LOCAL ROLE anon';
     SELECT count(*) INTO n_api FROM api_v1.materials;
     -- read the computed publication columns, not just a row count
@@ -250,7 +258,9 @@ BEGIN
         ('anon (public API) cannot insert', write_blocked,
          CASE WHEN write_blocked THEN 'permission denied' ELSE 'insert was accepted' END),
         ('anon (public API) cannot call the selection engine directly', engine_blocked,
-         CASE WHEN engine_blocked THEN 'permission denied' ELSE 'call was allowed' END);
+         CASE WHEN engine_blocked THEN 'permission denied' ELSE 'call was allowed' END),
+        ('API roles cannot reach the ingestion staging schema', staging_hidden,
+         CASE WHEN staging_hidden THEN 'no privileges' ELSE 'anon or authenticated has a privilege' END);
 END
 $anon$;
 
