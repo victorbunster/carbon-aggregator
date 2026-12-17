@@ -115,7 +115,7 @@ s, _, body = get("/rpc/material_factor", material_id="concrete-ready-mix-32mpa",
 check("GET /materials/{id}/factor: selected", s == 200 and body["status"] == "selected"
       and body["selected"]["coefficient_id"] == "coef-0001", f"{s} {body if s != 200 else body['status']}")
 check("factor: explains the choice", s == 200 and body["reason"]["decided_by"] == "highest_value"
-      and body["rule_version"] == "1.0", f"{field(body, 'reason')}")
+      and body["rule_version"] == "1.1", f"{field(body, 'reason')}")
 s, _, body = get("/rpc/material_factor", material_id="concrete-ready-mix-32mpa", location="AU-VIC",
                  product_id="prd-readymix-n32-lc", **FIXED)
 check("factor: designer's choice honoured", s == 200 and body["selection_mode"] == "designer_choice"
@@ -138,6 +138,18 @@ s, _, body = get("/rpc/material_factor", material_id="cement-general-purpose", c
 check("factor: unknown dataset -> 404", s == 404, f"{s} {body}")
 s, _, body = get("/rpc/material_factor", material_id="cement-general-purpose", location="GLO")
 check("factor: location outside Australia -> 400", s == 400, f"{s} {body}")
+
+# ---------------------------------------------------------------- publication rules
+s, _, body = get("/datasets", coefficient_id="eq.coef-0010")
+row = body[0] if s == 200 and body else {}
+check("withheld value: provenance shown, value null", row.get("value_withheld") is True and row.get("gwp_value") is None
+      and row.get("declared_value") is None and row.get("source_identifier") and row.get("withheld_reason"), f"{s} {row}")
+s, _, body = get("/rpc/material_factor", material_id="steel-sheet-coated-painted", indicator="GWP-GHG", **FIXED)
+check("withheld value: never selected", s == 200 and body["status"] == "no_compatible_dataset"
+      and body["excluded_by_reason"]["value_withheld"] == 1, f"{s}")
+s, _, body = get("/rpc/material_factor", material_id="cement-general-purpose", assessment_date="2029-01-01")
+check("attribution: returned with the selected dataset", s == 200
+      and body["selected"]["attribution"] == "Carbon Aggregator custom fallback factors, CC BY 4.0", f"{s}")
 
 # ---------------------------------------------------------------- views
 s, _, body = get("/materials", id="eq.timber-glulam")

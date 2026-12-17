@@ -68,6 +68,7 @@
   .coef.excluded { opacity: 0.62; }
   .value { font-size: 22px; font-weight: 650; font-variant-numeric: tabular-nums; }
   .value small { font-size: 13px; font-weight: 400; color: var(--muted); }
+  .value.withheld { font-size: 16px; color: var(--muted); }
   .bar { height: 6px; background: var(--surface-2); border-radius: 3px; margin-top: 8px; overflow: hidden; }
   .bar span { display: block; height: 100%; background: var(--bar); border-radius: 3px; }
   .bar span.neg { background: var(--bar-neg); }
@@ -219,6 +220,7 @@ const FILES = [
   "../supabase/migrations/20261217000200_enable_row_level_security.sql",
   "../supabase/migrations/20261217000300_create_selection_engine.sql",
   "../supabase/migrations/20261217000400_create_api_v1.sql",
+  "../supabase/migrations/20261217000500_enforce_publication_rules.sql",
   "../supabase/seed.sql",
 ];
 const $ = (id) => document.getElementById(id);
@@ -342,6 +344,7 @@ const REASONS = {
   modules: (r, c) => `covers ${modulesLabel(r.modules)}, not ${c.modules}`,
   not_yet_valid: () => "document not yet valid on the assessment date",
   expired: () => "document expired before the assessment date",
+  value_withheld: (r) => r.redistribution === "restricted" ? "value withheld: the registry does not serve this source's values" : "value withheld: the source's terms are not yet established",
   geography: (r, c) => r.is_australian ? `applies only to ${r.geography_code}, not ${c.location}` : "international fallback data not allowed",
 };
 const whyText = (r, c) => asArray(r.exclusion_reasons).map((k) => (REASONS[k] || (() => k))(r, c)).join("; ");
@@ -408,9 +411,11 @@ async function renderExplore() {
       : `${fmtDate(r.valid_until)}${expired ? ' <span class="expired">expired</span>' : ""}`;
     return `<article class="card coef${selected ? " selected" : ""}${eligible ? "" : " excluded"}">
       <div>
+        ${r.value_withheld ? `<div class="value withheld">Value withheld</div>
+        <div class="note">${esc(r.withheld_reason)} <a href="${esc(r.source_url)}" target="_blank" rel="noopener">Source</a></div>` : `
         <div class="value">${num(v)} <small>kgCO₂e/${unitLabel(r.unit)}</small></div>
         <div class="bar"><span class="${v < 0 ? "neg" : ""}" style="width:${(Math.abs(v) / max * 100).toFixed(1)}%"></span></div>
-        <div class="note">${v < 0 ? "Negative: includes biogenic carbon stored in the product." : `Declared: ${declared}`}</div>
+        <div class="note">${v < 0 ? "Negative: includes biogenic carbon stored in the product." : `Declared: ${declared}`}</div>`}
       </div>
       <div>
         <div class="who">${who}</div>
@@ -426,6 +431,7 @@ async function renderExplore() {
           <dt>Method</dt><dd>${esc(r.characterisation_method)}${r.standard ? " · " + esc(r.standard) : ""}</dd>
           <dt>Published</dt><dd>${fmtDate(r.publication_date)} · valid until ${valid}</dd>
           <dt>Licence</dt><dd>${esc(r.licence || "not recorded")} · redistribution ${esc(r.redistribution)}</dd>
+          ${r.attribution ? `<dt>Attribution</dt><dd>${esc(r.attribution)}</dd>` : ""}
         </dl>
         <details><summary>View as JSON (the API's dataset fields)</summary><pre>${esc(JSON.stringify(r.api_json, null, 2))}</pre></details>
       </div>
@@ -551,12 +557,12 @@ WHERE declared_unit <> unit OR declared_value_unit <> 'kgCO2e';`],
 FROM v_coefficient
 WHERE valid_until < current_date + interval '1 year'
 ORDER BY valid_until;`],
-  ["Data that cannot be redistributed", `SELECT ds.name, ds.licence, ds.redistribution, count(c.id) AS coefficients
-FROM data_source ds
-LEFT JOIN source_document d ON d.data_source_id = ds.id
-LEFT JOIN carbon_coefficient c ON c.source_document_id = d.id
-GROUP BY ds.id
-ORDER BY ds.redistribution, ds.name;`],
+  ["Values withheld by the API (licence)", `-- The API lists every dataset but withholds values from sources
+-- not classified allowed (sample: two fictional PCFs).
+SELECT coefficient_id, product_name, redistribution, value_withheld,
+       gwp_value, withheld_reason, source_url
+FROM api_v1.datasets
+ORDER BY value_withheld DESC, coefficient_id;`],
   ["Try to insert an invalid record", `-- The schema rejects a coefficient whose normalised value
 -- does not follow from its declared value (1.24 t/t should be 1.24 per kg)
 INSERT INTO carbon_coefficient (id, material_id, source_document_id, source_record_id,

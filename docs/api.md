@@ -2,7 +2,7 @@
 
 The registry's public API is a read-only JSON API for carbon calculators, BIM tools and other applications. It has no server of its own: it is the `api_v1` schema of the database, served by Supabase's built-in REST layer (PostgREST). The schema is defined in [supabase/migrations/20261217000400_create_api_v1.sql](../supabase/migrations/20261217000400_create_api_v1.sql).
 
-> **The data is illustrative.** Until real data is loaded (roadmap stage 5), every value in the registry is fictional sample data.
+> **Development and demo projects hold illustrative data.** Their values are fictional sample data. A production project holds only the curated real dataset, and publishes values only from sources classified `allowed` ([publication rules](#publication-rules-withheld-values-and-attribution)).
 
 | Logical endpoint | REST URL (`GET`) | Returns |
 |---|---|---|
@@ -30,7 +30,38 @@ The base URL is the Supabase project URL, e.g. `https://<project-ref>.supabase.c
 - **Identifiers** are strings: material ids are readable slugs (`concrete-ready-mix-32mpa`); dataset ids (`coefficient_id`) are opaque.
 - **Numbers** are exact decimals as published (JSON numbers). **Dates** are `YYYY-MM-DD`.
 - **Parameters** go in the query string with the names shown. Unspecified optional parameters take their defaults.
-- **`value_withheld` / `withheld_reason`** are on every dataset. They are always `false` / `null` now. From stage 5, a dataset whose licence does not allow its value to be republished will have `value_withheld: true`, a reason, and `gwp_value` / `declared_value` set to `null`, with its provenance (and the source URL to obtain the value) still shown. Applications should handle this now.
+- **Withheld values and attribution.** Every dataset has `value_withheld`, `withheld_reason` and `attribution`. See [Publication rules](#publication-rules-withheld-values-and-attribution).
+
+### Publication rules: withheld values and attribution
+
+The registry lists every dataset it knows of, and publishes a value if its source is classified `allowed`. Each source is reviewed in the [source register](licensing/source-register.md) and classified `allowed`, `restricted` or `unknown` (the dataset field `redistribution`). Every dataset returns its source's `licence` summary, `attribution` and `source_url`: **an application that uses the values is responsible for following the publisher's terms in its own use.**
+
+For a dataset from a `restricted` or `unknown` source:
+
+- `value_withheld` is `true` and `withheld_reason` says why;
+- `gwp_value`, `declared_value`, `normalisation_note` and `source_attributes` are `null`;
+- everything else is shown: material, product, scope, source document, version, validity and `source_url`, so a user can obtain the value from the publisher;
+- the selection engine never selects it, and a designer's choice of it returns `incompatible_choice` with the failed check `value_withheld`.
+
+`attribution` holds the source credit to show with the value (or `null`). **If you display or reuse a value whose `attribution` is set, show that text with it.**
+
+```json
+{
+  "coefficient_id": "coef-0010",
+  "product_name": "Pre-painted Zn-Al coated sheet, 0.42 mm BMT",
+  "gwp_value": null,
+  "declared_value": null,
+  "declared_unit": "t",
+  "source_identifier": "PCF-EXAMPLE-0001",
+  "source_url": "https://example.org/registry-sample/PCF-EXAMPLE-0001",
+  "redistribution": "restricted",
+  "value_withheld": true,
+  "withheld_reason": "The registry does not serve values from this source. See source_url to obtain it from the publisher.",
+  "attribution": null
+}
+```
+
+(From the sample data, where one fictional source is marked restricted and one unknown to show these cases.)
 
 ### Pagination
 
@@ -129,11 +160,11 @@ Fields (the **dataset** fields, shared by every endpoint that returns a dataset)
 |---|---|
 | Identity | `coefficient_id`, `status` (`active`, `superseded`, `withdrawn`), `material_id`, `material_name` |
 | Product | `product_id`, `product_name`, `product_code`, `manufacturer_id`, `manufacturer_name`, `is_product_specific`, `data_specificity` (`product`, `manufacturer`, `industry-average`, `generic`) |
-| Value | `gwp_value`, `gwp_unit` (e.g. `kgCO2e/m3`), `unit` (the material's functional unit), `value_withheld`, `withheld_reason` |
+| Value | `gwp_value`, `gwp_unit` (e.g. `kgCO2e/m3`), `unit` (the material's functional unit), `value_withheld`, `withheld_reason` (null when published) |
 | As published | `declared_value`, `declared_value_unit`, `declared_quantity`, `declared_unit`, `normalisation_note` |
 | Scope | `gwp_indicator`, `characterisation_method`, `system_boundary`, `modules` (array) |
 | Geography | `geography_code`, `geography_name`, `is_australian` |
-| Source | `source_type`, `source_priority`, `data_source_id`, `data_source_name`, `publisher`, `licence`, `redistribution` |
+| Source | `source_type`, `source_priority`, `data_source_id`, `data_source_name`, `publisher`, `licence`, `redistribution` (`allowed`, `restricted`, `unknown`), `attribution` |
 | Document | `source_document_id`, `source_identifier` (e.g. the EPD number), `document_title`, `dataset_version`, `standard`, `pcr`, `third_party_verified`, `publication_date`, `valid_from`, `valid_until`, `source_url` |
 | Record | `source_record_id`, `source_record_name`, `retrieved_at`, `source_attributes`, `document_attributes` (source-specific fields, verbatim) |
 
@@ -154,12 +185,12 @@ The product-specific datasets (EPDs and PCFs) a designer can choose from, checke
 | `modules` | `A1-A3` | e.g. `A1-A3`, `C1-C4`, `A1-A3,D` |
 | `allow_non_australian` | `true` | |
 
-Ordered by rank (compatible first), then manufacturer and product name. Fields: a subset of the dataset fields (`coefficient_id`, `product_id`, `product_name`, `product_code`, `manufacturer_id`, `manufacturer_name`, `gwp_value`, `gwp_unit`, `gwp_indicator`, `modules`, `geography_code`, `is_australian`, `source_type`, `source_identifier`, `dataset_version`, `publication_date`, `valid_until`, `source_url`, `value_withheld`), plus:
+Ordered by rank (compatible first), then manufacturer and product name. Fields: a subset of the dataset fields (`coefficient_id`, `product_id`, `product_name`, `product_code`, `manufacturer_id`, `manufacturer_name`, `gwp_value`, `gwp_unit`, `gwp_indicator`, `modules`, `geography_code`, `is_australian`, `source_type`, `source_identifier`, `dataset_version`, `publication_date`, `valid_until`, `source_url`, `value_withheld`, `attribution`), plus:
 
 | Field | |
 |---|---|
 | `is_compatible` | Passes every compatibility check for this context |
-| `exclusion_reasons` | The checks it fails: `status`, `indicator`, `modules`, `not_yet_valid`, `expired`, `geography` |
+| `exclusion_reasons` | The checks it fails: `status`, `indicator`, `modules`, `not_yet_valid`, `expired`, `geography`, `value_withheld` |
 | `rank` | Its position in the selection ranking among all compatible datasets of the material (not only products); null if not compatible |
 | `is_default_selection` | It is what `factor` returns when no product is chosen |
 
@@ -209,7 +240,7 @@ Returns one JSON object (abridged):
 {
   "status": "selected",
   "selection_mode": "default",
-  "rule_version": "1.0",
+  "rule_version": "1.1",
   "request": {
     "material_id": "concrete-ready-mix-32mpa", "location": "AU-VIC", "assessment_date": "2026-12-31",
     "indicator": "GWP-total", "modules": ["A1", "A2", "A3"], "allow_non_australian": true,
@@ -228,6 +259,7 @@ Returns one JSON object (abridged):
     "source_url": "https://example.org/registry-sample/EPD-EXAMPLE-0001",
     "value_withheld": false,
     "withheld_reason": null,
+    "attribution": null,
     "...": "every other dataset field"
   },
   "unit": "m3",
@@ -241,13 +273,13 @@ Returns one JSON object (abridged):
     "source_priority": 1,
     "rank": 1,
     "default_coefficient_id": "coef-0001",
-    "checks": ["status", "indicator", "modules", "not_yet_valid", "expired", "geography"],
+    "checks": ["status", "indicator", "modules", "not_yet_valid", "expired", "geography", "value_withheld"],
     "ranking": ["geography", "source_priority", "highest_value", "newest_publication", "coefficient_id"]
   },
   "compatible_alternatives": 3,
   "product_specific_alternatives": 2,
   "excluded_count": 0,
-  "excluded_by_reason": { "status": 0, "indicator": 0, "modules": 0, "not_yet_valid": 0, "expired": 0, "geography": 0 },
+  "excluded_by_reason": { "status": 0, "indicator": 0, "modules": 0, "not_yet_valid": 0, "expired": 0, "geography": 0, "value_withheld": 0 },
   "failed_checks": []
 }
 ```
@@ -329,9 +361,10 @@ async function registry(fn, params = {}) {
 const factor = await registry("material_factor", {
   material_id: "concrete-ready-mix-32mpa", location: "AU-VIC", assessment_date: "2026-12-31",
 });
-if (factor.status === "selected" && !factor.selected.value_withheld) {
+if (factor.status === "selected") {             // a selected value is never withheld
   const kg = 120 * factor.selected.gwp_value;   // 120 m3 of concrete
   console.log(`${kg} kgCO2e`, factor.reason.summary);
+  if (factor.selected.attribution) console.log(factor.selected.attribution);   // show it with the value
 }
 ```
 

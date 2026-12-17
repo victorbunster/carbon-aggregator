@@ -10,7 +10,7 @@ permissions:
 
 jobs:
   files:
-    name: Generated files and sample data
+    name: Generated files, sample and real data
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -27,6 +27,15 @@ jobs:
 
       - name: Static checks on sample data
         run: python tests/check_sample_data.py
+
+      - name: Real dataset import is up to date
+        run: |
+          python scripts/build_real_data_sql.py
+          git diff --exit-code -- supabase/real_data.sql \
+            || { echo "::error::supabase/real_data.sql is out of date. Run: python scripts/build_real_data_sql.py"; exit 1; }
+
+      - name: Checks on the real dataset (licences, verification, no sample data)
+        run: python tests/check_real_data.py
 
   postgres:
     name: Migrations on PostgreSQL 17
@@ -65,8 +74,23 @@ jobs:
       - name: Selection engine and API function tests
         run: psql -v ON_ERROR_STOP=1 -q -f tests/selection_tests.sql
 
+      - name: Publication rule tests (withheld values, attribution)
+        run: psql -v ON_ERROR_STOP=1 -q -f tests/publication_tests.sql
+
       - name: Example queries run
         run: psql -v ON_ERROR_STOP=1 -q -o /dev/null -f supabase/examples/queries.sql
+
+      - name: Production build (migrations and real dataset, no sample seed)
+        run: |
+          createdb production_check
+          for f in supabase/migrations/*.sql supabase/real_data.sql; do
+            psql -d production_check -v ON_ERROR_STOP=1 -q --single-transaction -f "$f"
+          done
+          psql -d production_check -v ON_ERROR_STOP=1 -q -f tests/real_data_tests.sql
+
+      - name: The real dataset is refused on a database holding sample data
+        run: |
+          ! psql -v ON_ERROR_STOP=1 -q --single-transaction -f supabase/real_data.sql
 
   supabase:
     name: Supabase (database and REST API)
@@ -93,6 +117,9 @@ jobs:
 
       - name: Selection engine and API function tests
         run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -q -f tests/selection_tests.sql
+
+      - name: Publication rule tests (withheld values, attribution)
+        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -q -f tests/publication_tests.sql
 
       - name: REST API tests (HTTP, with the public key only)
         run: |

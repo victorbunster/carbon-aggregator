@@ -399,8 +399,9 @@
       "name": "EPD Australasia",
       "publisher": "EPD Australasia Ltd",
       "url": "https://epd-australasia.com",
-      "licence": "Set by each EPD owner; documents are publicly accessible",
-      "redistribution": "unknown",
+      "licence": "Illustrative sample values written by Carbon Aggregator (CC BY 4.0). Not data from this publisher: its real terms are in docs/licensing/source-register.md.",
+      "redistribution": "allowed",
+      "attribution": null,
       "notes": null
     },
     {
@@ -409,8 +410,9 @@
       "name": "Example Steel Co product carbon footprints",
       "publisher": "Example Steel Co Pty Ltd",
       "url": null,
-      "licence": null,
-      "redistribution": "unknown",
+      "licence": "Example of a restricted source: listed, but its values are not served.",
+      "redistribution": "restricted",
+      "attribution": null,
       "notes": "Fictional manufacturer used in the illustrative sample dataset."
     },
     {
@@ -419,8 +421,9 @@
       "name": "Example Insulation product carbon footprints",
       "publisher": "Example Insulation Pty Ltd",
       "url": null,
-      "licence": null,
+      "licence": "Example of a source whose terms have not yet been reviewed.",
       "redistribution": "unknown",
+      "attribution": null,
       "notes": "Fictional manufacturer used in the illustrative sample dataset."
     },
     {
@@ -429,8 +432,9 @@
       "name": "NABERS embodied emissions materials data",
       "publisher": "NABERS (NSW Government)",
       "url": "https://www.nabers.gov.au",
-      "licence": null,
-      "redistribution": "unknown",
+      "licence": "Illustrative sample values written by Carbon Aggregator (CC BY 4.0). Not data from this publisher: its real terms are in docs/licensing/source-register.md.",
+      "redistribution": "allowed",
+      "attribution": "Illustrative sample: an example of the attribution text a licence can require.",
       "notes": null
     },
     {
@@ -439,8 +443,9 @@
       "name": "AusLCI",
       "publisher": "Australian Life Cycle Assessment Society (ALCAS)",
       "url": "https://www.auslci.com.au",
-      "licence": null,
-      "redistribution": "unknown",
+      "licence": "Illustrative sample values written by Carbon Aggregator (CC BY 4.0). Not data from this publisher: its real terms are in docs/licensing/source-register.md.",
+      "redistribution": "allowed",
+      "attribution": null,
       "notes": null
     },
     {
@@ -451,6 +456,7 @@
       "url": "https://github.com/victorbunster/carbon-aggregator",
       "licence": "CC BY 4.0 (registry's own curation); cited sources keep their own terms",
       "redistribution": "allowed",
+      "attribution": "Carbon Aggregator custom fallback factors, CC BY 4.0",
       "notes": "Curated by the registry. Each coefficient records the basis of its value in source_attributes."
     }
   ],

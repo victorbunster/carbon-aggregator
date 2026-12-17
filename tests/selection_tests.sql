@@ -10,7 +10,8 @@
 -- Extra datasets inserted for some cases are rolled back at the end.
 --
 -- HTTP behaviour (status codes, CORS, exposed schemas) is tested separately
--- against a running Supabase API by tests/api_tests.py.
+-- against a running Supabase API by tests/api_tests.py, and the publication
+-- rules (withheld values, attribution) by tests/publication_tests.sql.
 
 BEGIN;
 
@@ -127,7 +128,7 @@ PERFORM pg_temp.expect_eq('ranking: source priority comes from source_type.prior
 -- ---------------------------------------------------------------------------
 -- Output
 -- ---------------------------------------------------------------------------
-PERFORM pg_temp.expect_eq('output: rule version', $q$SELECT pg_temp.sel('cement-general-purpose') ->> 'rule_version'$q$, '1.0');
+PERFORM pg_temp.expect_eq('output: rule version', $q$SELECT pg_temp.sel('cement-general-purpose') ->> 'rule_version'$q$, '1.1');
 PERFORM pg_temp.expect_eq('output: default mode', $q$SELECT pg_temp.sel('cement-general-purpose') ->> 'selection_mode'$q$, 'default');
 PERFORM pg_temp.expect_eq('output: compatible alternatives counted (32 MPa, VIC)',
   $q$SELECT pg_temp.sel('concrete-ready-mix-32mpa', 'AU-VIC') ->> 'compatible_alternatives'$q$, '3');
@@ -215,8 +216,9 @@ PERFORM pg_temp.expect_eq('api: selected is null when nothing is compatible',
   $q$SELECT jsonb_typeof(api_v1.material_factor('block-concrete-masonry', 'AU', DATE '2026-12-31') -> 'selected')$q$, 'null');
 PERFORM pg_temp.expect_eq('api: modules accepted as a list',
   $q$SELECT api_v1.material_factor('plasterboard-10mm', 'AU', DATE '2026-12-31', modules => 'C1,C2,C3,C4') -> 'selected' ->> 'coefficient_id'$q$, 'coef-0023');
-PERFORM pg_temp.expect_eq('api: value_withheld is present and false for the sample data',
-  $q$SELECT count(*) FROM api_v1.datasets WHERE value_withheld IS DISTINCT FROM false$q$, '0');
+PERFORM pg_temp.expect_eq('api: values withheld only for the two example sources not classified allowed',
+  $q$SELECT string_agg(coefficient_id, ',' ORDER BY coefficient_id) FROM api_v1.datasets WHERE value_withheld$q$,
+  'coef-0010,coef-0017');
 PERFORM pg_temp.expect_eq('api: product options use the dataset field names',
   $q$SELECT string_agg(a.attname, ',' ORDER BY a.attname) FROM pg_attribute a
      WHERE a.attrelid = 'api_v1.product_option'::regclass AND a.attnum > 0

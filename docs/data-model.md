@@ -71,7 +71,7 @@ The tables fall into three groups:
 | 4 | `AUSLCI` | AusLCI national LCI database |
 | 5 | `CUSTOM` | Custom fallback data curated by the registry, for example from published literature. Fallback only |
 
-**`data_source`**: a publisher or channel, such as EPD Australasia (a programme operator), AusLCI, NABERS, a manufacturer that publishes PCFs, or the registry's own custom fallback data. It records the licence and whether redistribution is `allowed`, `restricted` or `unknown`. An open registry needs this field: see §8.
+**`data_source`**: a publisher or channel, such as EPD Australasia (a programme operator), AusLCI, NABERS, a manufacturer that publishes PCFs, or the registry's own custom fallback data. It records the licence, whether redistribution is `allowed`, `restricted` or `unknown`, and any `attribution` text the licence requires (added in stage 5). The public API publishes values only from `allowed` sources; the others are listed with their provenance but their values withheld. Each source's classification comes from the [source register](licensing/source-register.md); see also §9.
 
 **`source_document`**: one versioned publication, such as an EPD, a PCF report, or a single release of NABERS, AusLCI or the custom fallback set. It holds the source identifier (`external_id`, for example an EPD registration number), the dataset version (`version`), `publication_date`, the validity period (`valid_from`, `valid_until`), the original `url`, the standard and PCR, and whether it was third-party verified. The natural key is `(data_source_id, external_id, version)`. A new EPD version is therefore a new row, and the old version is kept. For database releases, `valid_until` is NULL.
 
@@ -174,9 +174,10 @@ The examples below are taken from `sample_data/sample_registry.json`. Together t
   "name": "EPD Australasia",
   "publisher": "EPD Australasia Ltd",
   "url": "https://epd-australasia.com",
-  "licence": "Set by each EPD owner; documents are publicly accessible",
-  "redistribution": "unknown",
-  "notes": null
+  "licence": "Public EPDs, compiled with provenance and links. EPD Australasia Terms of Service (22 October 2025): IP stays with the EPD owner; reproduction of EPDs needs the owner's consent (cl. 3.2). Connecting tools follow these terms for their own use.",
+  "redistribution": "allowed",
+  "attribution": "Source: EPD Australasia (epd-australasia.com)",
+  "notes": "Documents are linked, never hosted."
 }
 ```
 
@@ -310,7 +311,7 @@ The rules, their rationale and worked examples on this sample data are in **[sel
 
 ## 9. Limitations and risks
 
-- **Licensing is the largest risk for an open registry.** AusLCI, NABERS and individual EPD and PCF owners each have their own terms. Custom fallback values are the registry's own curation, but a value taken from a licensed database (such as ecoinvent) or a paper still carries that source's terms. The `redistribution` flag lets an API or export leave out restricted values (for example by publishing only a reference, not the number). Each source's terms still need legal review before anything is published.
+- **Licensing is the largest risk for an open registry.** AusLCI, NABERS and individual EPD and PCF owners each have their own terms. Custom fallback values are the registry's own curation, but a value derived from another source still carries that source's terms. The registry compiles values with their provenance, licence summary and attribution; tools that connect to it are responsible for following each publisher's terms in their own use. The `redistribution` flag is enforced: the API withholds values from `restricted` and `unknown` sources and publishes only a reference (stage 5). Each source's terms and classification are in the [source register](licensing/source-register.md).
 - **Custom data has the weakest provenance.** It is not third-party verified. Each custom value must record its basis in `source_attributes` (the publication or method it came from), and it should only be used as a fallback.
 - **Indicators are not comparable across standards.** EN 15804+A1 `GWP`, +A2 `GWP-total` and ISO 14067 / LCI `GWP-GHG` handle biogenic carbon differently, and the differences are large for timber. The model labels each value but does not convert between them, and it should not.
 - **Characterisation versions differ.** IPCC AR5 and AR6 factors, and EF 3.0 and 3.1, give slightly different numbers. `characterisation_method` is free text in the MVP. It should become a lookup table once real data shows which values occur.

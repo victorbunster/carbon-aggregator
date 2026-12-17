@@ -1,14 +1,14 @@
-# Selection rules (rule version 1.0)
+# Selection rules (rule version 1.1)
 
 A material usually has several carbon datasets: product EPDs, an industry average, a database value, perhaps an international fallback. A calculator needs **one** value for a given project. This document defines how the registry chooses it.
 
-The rules are implemented once, in the database, in [supabase/migrations/20261217000300_create_selection_engine.sql](../supabase/migrations/20261217000300_create_selection_engine.sql). The API's `factor` endpoint, the product list and the demo all call the same functions, so they cannot disagree. Selection only reads data: it never changes a dataset.
+The rules are implemented once, in the database, in [supabase/migrations/20261217000300_create_selection_engine.sql](../supabase/migrations/20261217000300_create_selection_engine.sql) (version 1.0), updated by [20261217000500_enforce_publication_rules.sql](../supabase/migrations/20261217000500_enforce_publication_rules.sql) (version 1.1). The API's `factor` endpoint, the product list and the demo all call the same functions, so they cannot disagree. Selection only reads data: it never changes a dataset.
 
 | Function | Returns |
 |---|---|
 | `selection.select_coefficient(...)` | The selected dataset and an explanation (JSON). The API exposes it as `GET /materials/{id}/factor`. |
 | `selection.candidates(...)` | Every dataset of the material, with whether it is eligible, why not, and its rank. The API exposes the product-specific rows as `GET /materials/{id}/products`. |
-| `selection.rule_version()` | `'1.0'` |
+| `selection.rule_version()` | `'1.1'` |
 
 The `selection` schema is internal: the public API role can only reach it through the `api_v1` functions ([api.md](api.md)).
 
@@ -41,6 +41,7 @@ A dataset is **eligible** only if it passes every check. Each failed check is re
 | `not_yet_valid` | its document's `valid_from` is on or before the assessment date (or not set) | A value cannot be used before it was published. |
 | `expired` | its document's `valid_until` is on or after the assessment date, **or there is no expiry date** | EPDs and PCFs expire; database releases (NABERS, AusLCI) have no expiry and their age shows in the publication date. |
 | `geography` | its geography applies to the location (below) | Victorian data describes Victorian plants and grids. |
+| `value_withheld` | its source's terms allow the value to be published (`data_source.redistribution` is `allowed`) | A value the registry may not show cannot be the answer it gives. See the [source register](licensing/source-register.md). |
 
 **Geography.** A dataset applies if its geography is the project's location or one of its parents in the geography hierarchy. For a project in `AU-VIC` that is `AU-VIC` and `AU`; for a project given as `AU` it is `AU` only, because a national project cannot assume one state's data. International datasets (`GLO`, `RoW`) apply everywhere, after all Australian levels, unless `allow_non_australian` is false.
 
@@ -91,7 +92,7 @@ Anything else, such as a value per tonne for a material measured in m³, is reje
 |---|---|
 | `status` | `selected`, `no_compatible_dataset` or `incompatible_choice` |
 | `selection_mode` | `default` or `designer_choice` |
-| `rule_version` | `1.0` |
+| `rule_version` | `1.1` |
 | `request` | The normalised request (defaults filled in, modules expanded) |
 | `selected` (API) / `coefficient_id` (engine) | The selected dataset, with all its provenance fields; null if none |
 | `unit`, `unit_conversion_factor` | The unit of the returned value and the factor applied |
@@ -110,6 +111,7 @@ Every result carries `rule_version`. Any change that can change which dataset is
 | Version | Date | Change |
 |---|---|---|
 | 1.0 | 2026-12-17 | First version |
+| 1.1 | 2026-12-17 | New check `value_withheld`: datasets whose values the API withholds (sources not classified `allowed`) are never selected (stage 5). |
 
 ## 8. Worked examples
 
@@ -129,13 +131,14 @@ All on the illustrative sample data, assessed on 31 December 2026, with the defa
 | 10 | Concrete masonry block | none: `no_compatible_dataset` | — | Its only dataset is `GWP-GHG`. Asking for `GWP-GHG` selects it (coef-0014). |
 | 11 | Plasterboard, `C1-C4` | coef-0023, EPD end-of-life record, 0.31 kgCO2e/m² | only compatible dataset | The module set must match exactly; the A1–A3 record is excluded. `A1-A3,C1-C4` finds nothing. |
 | 12 | Aluminium extrusion, choosing `coef-0012` | coef-0012, custom GLO, 10.9 | designer's choice | A designer can pick a dataset directly, even a lower-ranked one, if it is compatible. The default is NABERS (14.8). |
+| 13 | Coated steel sheet, `GWP-GHG` | none: `no_compatible_dataset` | — | Its only dataset comes from a source marked restricted in the sample, so its value is withheld and not selectable (`excluded_by_reason.value_withheld` = 1). Tested in [tests/publication_tests.sql](../tests/publication_tests.sql). |
 
 The test file also builds the cases the sample data does not contain, then rolls them back: a state AusLCI value beating a national EPD (geography), two equal NABERS values from different releases (newest publication), an exact tie (coefficient id), a superseded dataset (status), a document not yet valid on the date, and a changed source priority order.
 
-## 9. Limits of rule 1.0
+## 9. Limits of rule 1.1
 
 - **No indicator or module substitution.** If the exact indicator and modules are not available, nothing is selected. This is deliberate. A later rule could offer explicit, labelled fallbacks (for example A1–A3 instead of A1–A5).
 - **No quality weighting** beyond source type: third-party verification, data age within a source type and representativeness are not scored.
 - **The most conservative product is the default** among equally ranked product datasets. A market-weighted average or a median would need market-share data the registry does not have.
 - **Location stops at state level.** There is no postcode, plant distance or grid-region matching.
-- **Restricted values.** From stage 5, a dataset whose licence does not allow its value to be published will still be selectable, with `value_withheld` true and the value hidden (see [api.md](api.md)).
+- **Withheld values are skipped, not substituted.** If the only compatible dataset is withheld, the answer is `no_compatible_dataset`; the dataset still appears in `excluded_by_reason` (`value_withheld`) and in the products and datasets lists, with a link to its source.

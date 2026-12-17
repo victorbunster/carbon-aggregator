@@ -416,8 +416,9 @@ INSERT INTO sample_registry (doc) VALUES ($json$
       "name": "EPD Australasia",
       "publisher": "EPD Australasia Ltd",
       "url": "https://epd-australasia.com",
-      "licence": "Set by each EPD owner; documents are publicly accessible",
-      "redistribution": "unknown",
+      "licence": "Illustrative sample values written by Carbon Aggregator (CC BY 4.0). Not data from this publisher: its real terms are in docs/licensing/source-register.md.",
+      "redistribution": "allowed",
+      "attribution": null,
       "notes": null
     },
     {
@@ -426,8 +427,9 @@ INSERT INTO sample_registry (doc) VALUES ($json$
       "name": "Example Steel Co product carbon footprints",
       "publisher": "Example Steel Co Pty Ltd",
       "url": null,
-      "licence": null,
-      "redistribution": "unknown",
+      "licence": "Example of a restricted source: listed, but its values are not served.",
+      "redistribution": "restricted",
+      "attribution": null,
       "notes": "Fictional manufacturer used in the illustrative sample dataset."
     },
     {
@@ -436,8 +438,9 @@ INSERT INTO sample_registry (doc) VALUES ($json$
       "name": "Example Insulation product carbon footprints",
       "publisher": "Example Insulation Pty Ltd",
       "url": null,
-      "licence": null,
+      "licence": "Example of a source whose terms have not yet been reviewed.",
       "redistribution": "unknown",
+      "attribution": null,
       "notes": "Fictional manufacturer used in the illustrative sample dataset."
     },
     {
@@ -446,8 +449,9 @@ INSERT INTO sample_registry (doc) VALUES ($json$
       "name": "NABERS embodied emissions materials data",
       "publisher": "NABERS (NSW Government)",
       "url": "https://www.nabers.gov.au",
-      "licence": null,
-      "redistribution": "unknown",
+      "licence": "Illustrative sample values written by Carbon Aggregator (CC BY 4.0). Not data from this publisher: its real terms are in docs/licensing/source-register.md.",
+      "redistribution": "allowed",
+      "attribution": "Illustrative sample: an example of the attribution text a licence can require.",
       "notes": null
     },
     {
@@ -456,8 +460,9 @@ INSERT INTO sample_registry (doc) VALUES ($json$
       "name": "AusLCI",
       "publisher": "Australian Life Cycle Assessment Society (ALCAS)",
       "url": "https://www.auslci.com.au",
-      "licence": null,
-      "redistribution": "unknown",
+      "licence": "Illustrative sample values written by Carbon Aggregator (CC BY 4.0). Not data from this publisher: its real terms are in docs/licensing/source-register.md.",
+      "redistribution": "allowed",
+      "attribution": null,
       "notes": null
     },
     {
@@ -468,6 +473,7 @@ INSERT INTO sample_registry (doc) VALUES ($json$
       "url": "https://github.com/victorbunster/carbon-aggregator",
       "licence": "CC BY 4.0 (registry's own curation); cited sources keep their own terms",
       "redistribution": "allowed",
+      "attribution": "Carbon Aggregator custom fallback factors, CC BY 4.0",
       "notes": "Curated by the registry. Each coefficient records the basis of its value in source_attributes."
     }
   ],
@@ -1470,8 +1476,8 @@ INSERT INTO product (id, material_id, manufacturer_id, name, product_code, descr
 SELECT id, material_id, manufacturer_id, name, product_code, description
 FROM jsonb_populate_recordset(NULL::product, (SELECT doc -> 'product' FROM sample_registry));
 
-INSERT INTO data_source (id, source_type, name, publisher, url, licence, redistribution, notes)
-SELECT id, source_type, name, publisher, url, licence, redistribution, notes
+INSERT INTO data_source (id, source_type, name, publisher, url, licence, redistribution, attribution, notes)
+SELECT id, source_type, name, publisher, url, licence, redistribution, attribution, notes
 FROM jsonb_populate_recordset(NULL::data_source, (SELECT doc -> 'data_source' FROM sample_registry));
 
 INSERT INTO source_document (id, data_source_id, external_id, title, version, standard, pcr, third_party_verified, publication_date, valid_from, valid_until, url, retrieved_at, source_attributes, notes)

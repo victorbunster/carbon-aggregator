@@ -10,8 +10,10 @@ supabase/
 │   ├── 20261217000100_insert_reference_data.sql       source types, geographies, modules, indicators
 │   ├── 20261217000200_enable_row_level_security.sql   row-level security, read-only
 │   ├── 20261217000300_create_selection_engine.sql     selection schema: compatibility checks, ranking
-│   └── 20261217000400_create_api_v1.sql               api_v1 schema: the public REST API
-├── seed.sql                    imports the Stage 1 JSON dataset (generated)
+│   ├── 20261217000400_create_api_v1.sql               api_v1 schema: the public REST API
+│   └── 20261217000500_enforce_publication_rules.sql   withhold values from sources not allowed
+├── seed.sql                    imports the illustrative sample data (generated; development only)
+├── real_data.sql               imports the real dataset (generated; production only)
 └── examples/
     └── queries.sql             material and dataset retrieval examples
 ```
@@ -113,6 +115,7 @@ Every foreign key has an index on its first column, which makes the joins and th
 
 - **Row-level security** is on for every table, with a public read policy and no write policies (third migration).
 - **The API exposes only `api_v1`** ([config.toml](config.toml): `[api] schemas = ["api_v1"]`). The fifth migration grants the API roles (`anon`, `authenticated`) read access to `api_v1` and removes all their privileges on the `public` tables and on the `selection` schema. The `api_v1` views and functions run with their owner's rights, so they can read the tables on the API's behalf.
+- **Values are published only where the source's terms allow it.** The sixth migration withholds the values of datasets from sources whose `data_source.redistribution` is not `allowed`, stops the selection engine from selecting them, adds an `attribution` column, and limits direct table reads by the API roles to publishable datasets. See [docs/licensing/source-register.md](../docs/licensing/source-register.md) and [docs/api.md](../docs/api.md#publication-rules-withheld-values-and-attribution).
 - **Nothing can be written through the API.** Data is loaded only through migrations, the seed, or a direct database connection or the secret `service_role` key, which must never be shared.
 
 As a result, anyone with the project's public key can read the registry through `api_v1`, and nothing else. `v_coefficient` uses `security_invoker` and is for SQL users only.
@@ -148,6 +151,8 @@ To stop it: `supabase stop`.
 
 ### Option B: a hosted Supabase project
 
+These steps build a **development or demo** project with the sample data. For the public **production** registry, which uses the real dataset and never the sample, follow [docs/production.md](../docs/production.md).
+
 1. Create a project at [supabase.com/dashboard](https://supabase.com/dashboard). Note its **project ref** (the id in the project URL) and its database password.
 2. Link this repository to it and apply the migrations:
 
@@ -172,6 +177,7 @@ To stop it: `supabase stop`.
    ```sh
    psql "<connection string>" -v ON_ERROR_STOP=1 -q -f tests/db_tests.sql
    psql "<connection string>" -v ON_ERROR_STOP=1 -q -f tests/selection_tests.sql
+   psql "<connection string>" -v ON_ERROR_STOP=1 -q -f tests/publication_tests.sql
    SUPABASE_URL=https://<project-ref>.supabase.co SUPABASE_ANON_KEY=<anon key> python tests/api_tests.py
    ```
 
@@ -241,11 +247,12 @@ curl "$SUPABASE_URL/rest/v1/rpc/material_factor?material_id=concrete-ready-mix-3
 
 - **Never edit a migration that has already been applied.** Add a new one instead: `supabase migration new <short_description>`, write the SQL, then run `supabase db reset` locally to check it.
 - **Sample data:** edit `scripts/generate_sample_data.py`, then run `python scripts/generate_sample_data.py`. This rewrites `sample_data/sample_registry.json`, `sample_data/coefficients_flat.csv` and `seed.sql`. Do not edit those three files by hand.
+- **Real data:** edit `real_data/registry.json` by hand, run `python tests/check_real_data.py`, then `python scripts/build_real_data_sql.py` to rewrite `real_data.sql`. See [real_data/README.md](../real_data/README.md).
 - **API changes:** `api_v1` changes must be additive (see [docs/api.md](../docs/api.md#versioning)). A change to the selection rules needs a new `rule_version` ([docs/selection-rules.md](../docs/selection-rules.md#7-rule-versions)).
-- **Tests:** GitHub Actions runs on every push and pull request. It checks that the generated files are up to date; runs the migrations, `tests/db_tests.sql` and `tests/selection_tests.sql` on PostgreSQL 17; and starts the full Supabase stack with the CLI, runs the same tests, then calls the REST API over HTTP with `tests/api_tests.py`.
+- **Tests:** GitHub Actions runs on every push and pull request. It checks that the generated files are up to date; checks the real dataset; runs the migrations, `tests/db_tests.sql`, `tests/selection_tests.sql` and `tests/publication_tests.sql` on PostgreSQL 17, and builds a production-like database from the migrations and the real dataset and runs `tests/real_data_tests.sql` on it; and starts the full Supabase stack with the CLI, runs the same tests, then calls the REST API over HTTP with `tests/api_tests.py`.
 
 ## Limitations
 
-- **Everything is publicly readable.** That suits the open sample data. Before a source with `redistribution = 'restricted'` is loaded, the API must withhold its values (`value_withheld`, stage 5).
+- **Licence classifications are per source, not per document.** To treat one EPD owner or manufacturer differently (for example one that asks for its values not to be served), give it its own `data_source` row, such as `pcf-<manufacturer>`.
 - **There is no write path apart from migrations, the seed and the service key.** Ingestion is a later stage.
 - **One unique key covers a source record, not its module set.** See the note under *Unique constraints*.

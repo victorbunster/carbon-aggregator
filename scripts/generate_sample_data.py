@@ -119,25 +119,38 @@ product = [
 ]
 
 # ---------------------------------------------------------------- sources
+# The sample values are fictional and written by this project, so sample sources
+# whose values the demo should show are "allowed" under the project's CC BY 4.0.
+# This says nothing about the real publishers' terms: those are reviewed in
+# docs/licensing/source-register.md. Two fictional sources show the other cases:
+# one restricted and one with terms not yet established, whose values the API withholds.
+SAMPLE_LICENCE = ("Illustrative sample values written by Carbon Aggregator (CC BY 4.0). Not data from this "
+                  "publisher: its real terms are in docs/licensing/source-register.md.")
 data_source = [
     dict(id="epd-australasia", source_type="EPD", name="EPD Australasia", publisher="EPD Australasia Ltd",
-         url="https://epd-australasia.com", licence="Set by each EPD owner; documents are publicly accessible",
-         redistribution="unknown", notes=None),
+         url="https://epd-australasia.com", licence=SAMPLE_LICENCE, redistribution="allowed",
+         attribution=None, notes=None),
     dict(id="pcf-example-steel", source_type="PCF", name="Example Steel Co product carbon footprints",
-         publisher="Example Steel Co Pty Ltd", url=None, licence=None, redistribution="unknown",
-         notes=FICTIONAL),
+         publisher="Example Steel Co Pty Ltd", url=None,
+         licence="Example of a restricted source: listed, but its values are not served.",
+         redistribution="restricted", attribution=None, notes=FICTIONAL),
     dict(id="pcf-example-insulation", source_type="PCF", name="Example Insulation product carbon footprints",
-         publisher="Example Insulation Pty Ltd", url=None, licence=None, redistribution="unknown",
-         notes=FICTIONAL),
+         publisher="Example Insulation Pty Ltd", url=None,
+         licence="Example of a source whose terms have not yet been reviewed.",
+         redistribution="unknown", attribution=None, notes=FICTIONAL),
     dict(id="nabers", source_type="NABERS", name="NABERS embodied emissions materials data",
-         publisher="NABERS (NSW Government)", url="https://www.nabers.gov.au", licence=None,
-         redistribution="unknown", notes=None),
+         publisher="NABERS (NSW Government)", url="https://www.nabers.gov.au", licence=SAMPLE_LICENCE,
+         redistribution="allowed",
+         attribution="Illustrative sample: an example of the attribution text a licence can require.",
+         notes=None),
     dict(id="auslci", source_type="AUSLCI", name="AusLCI", publisher="Australian Life Cycle Assessment Society (ALCAS)",
-         url="https://www.auslci.com.au", licence=None, redistribution="unknown", notes=None),
+         url="https://www.auslci.com.au", licence=SAMPLE_LICENCE, redistribution="allowed",
+         attribution=None, notes=None),
     dict(id="custom", source_type="CUSTOM", name="Carbon Aggregator custom fallback factors",
          publisher="Carbon Aggregator maintainers", url="https://github.com/victorbunster/carbon-aggregator",
          licence="CC BY 4.0 (registry's own curation); cited sources keep their own terms",
          redistribution="allowed",
+         attribution="Carbon Aggregator custom fallback factors, CC BY 4.0",
          notes="Curated by the registry. Each coefficient records the basis of its value in source_attributes."),
 ]
 

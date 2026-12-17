@@ -2,9 +2,9 @@
 
 An open-source registry of **embodied carbon coefficients for Australian construction materials**.
 
-Carbon Aggregator collects Global Warming Potential (GWP) figures for construction materials and products from several sources. It keeps each figure separate, together with its provenance, and puts them in one consistent structure. Other applications, such as architectural carbon calculators and BIM tools, can then use the data programmatically.
+Carbon Aggregator collects Global Warming Potential (GWP) figures for construction materials and products from several sources. It keeps each figure separate, together with its provenance, and puts them in one consistent structure. The aggregator focuses on **process-based LCA** data: product EPDs, manufacturer PCFs, the NABERS national emission factors, AusLCI and generic (custom) factors. Other applications, such as architectural carbon calculators and BIM tools, can then use the data programmatically.
 
-> **Project status: selection engine and API (Stages 3–4).** The registry is a Supabase (PostgreSQL) database built entirely from SQL migrations and a seed of illustrative sample data. It chooses a coefficient for a project with documented, explainable rules, and serves everything through a read-only, versioned REST API. There is no real data or ingestion pipeline yet.
+> **Project status: licensing and first real data (Stage 5).** The registry is a Supabase (PostgreSQL) database built entirely from SQL migrations. It chooses a coefficient for a project with documented, explainable rules, and serves everything through a read-only, versioned REST API, with each value's source terms and attribution. The data sources have been reviewed and classified, and the first real dataset holds 187 coefficients from NABERS and AusLCI. The demo runs on illustrative sample data. There is no ingestion pipeline yet.
 
 **▶ [Try the interactive demo](https://victorbunster.github.io/carbon-aggregator/demo/)**. It builds the database from the real migrations and seed, in PostgreSQL running inside your browser. You can set a project's location and date, see which dataset the selection engine picks and why, choose a specific product instead, try a simple carbon calculator and run SQL queries. Nothing needs to be installed.
 
@@ -40,22 +40,37 @@ carbon_aggregator/
 │                              sample dataset, assumptions and limitations
 │   ├── selection-rules.md     How one coefficient is chosen, with worked examples
 │   ├── api.md                 REST API reference, curl and JavaScript examples
+│   ├── production.md          How the production database is built (real data only)
+│   ├── licensing/
+│   │   └── source-register.md   Terms and classification of every data source
 │   └── prompts/               Implementation briefs for roadmap stages 3-7
+├── real_data/
+│   ├── registry.json          The curated real dataset, with its verification record
+│   └── README.md              Rules for adding real values
 ├── sample_data/
 │   ├── sample_registry.json   24 illustrative coefficient records as JSON (generated)
 │   └── coefficients_flat.csv  The same 24 records, one flat row each (generated)
 ├── scripts/
-│   └── generate_sample_data.py  Source of truth for the sample data and seed
+│   ├── generate_sample_data.py  Source of truth for the sample data and seed
+│   ├── build_real_data_sql.py   Builds the real-data import from real_data/registry.json
+│   ├── verify_nabers_nmef.py    Checks the NABERS records against the NABERS file
+│   ├── verify_auslci_spreadsheet.py  Checks the AusLCI records against the AusLCI spreadsheet
+│   └── verify_auslci_browse.py  Checks the remaining AusLCI records against the AusLCI website
 ├── supabase/                  The database (see supabase/README.md)
 │   ├── config.toml            Supabase CLI settings (exposes the api_v1 schema)
 │   ├── migrations/            Schema, reference data, read-only access,
-│                              selection engine, api_v1 (SQL)
-│   ├── seed.sql               Imports sample_registry.json (generated)
+│                              selection engine, api_v1, publication rules (SQL)
+│   ├── seed.sql               Imports sample_registry.json (generated; development)
+│   ├── real_data.sql          Imports real_data/registry.json (generated; production)
 │   └── examples/queries.sql   Material and dataset retrieval examples
 ├── tests/
-│   ├── check_sample_data.py   Integrity checks on the sample data (no database)
+│   ├── registry_checks.py     Integrity checks shared by both datasets (no database)
+│   ├── check_sample_data.py   Checks on the sample data
+│   ├── check_real_data.py     Checks on the real data: licences, verification
 │   ├── db_tests.sql           Database tests: data, constraints, access (PostgreSQL)
 │   ├── selection_tests.sql    Selection engine and API function tests (PostgreSQL)
+│   ├── publication_tests.sql  Withheld values, attribution (PostgreSQL)
+│   ├── real_data_tests.sql    The production build with the real dataset (PostgreSQL)
 │   └── api_tests.py           REST API tests over HTTP (needs running Supabase)
 └── .github/workflows/
     └── tests.yml              Runs all checks on every push and pull request
@@ -191,9 +206,17 @@ ORDER BY material_id, coefficient_id;
 
 More examples are in [supabase/examples/queries.sql](supabase/examples/queries.sql).
 
+## Data and licensing
+
+Carbon Aggregator is an **aggregator**: it compiles the values of publicly available EPDs, PCFs, the NABERS emission factors and AusLCI, with full provenance and a link to each source document. It does not host or redistribute the documents. Each value keeps its publisher's terms: every dataset returns the source's licence summary, attribution text and `source_url`, and **tools that connect to the aggregator are responsible for following those terms in their own use of the values**.
+
+The **[source register](docs/licensing/source-register.md)** records each source's terms and classifies it as `allowed`, `restricted` or `unknown`. All of them (EPDs, PCFs, NABERS, AusLCI and the generic factors) are `allowed`. For a source that is not `allowed` (for example a manufacturer that asks for its values not to be served), the API lists the dataset with its provenance but withholds the value (`value_withheld`), and the selection engine never selects it.
+
+The curated **real dataset** ([real_data/](real_data/README.md)) receives values transcribed from these sources, each checked twice against its source. Production is built from the migrations and the real dataset only ([docs/production.md](docs/production.md)).
+
 ## Sample data
 
-The sample dataset has 15 materials and 24 coefficients, drawn from all five source types: 12 EPD, 2 PCF, 4 NABERS, 4 AusLCI and 2 custom. It includes the cases the selection rules must handle: several product EPDs for one material, state-only data, an expired EPD, international fallbacks, different indicators and an end-of-life (C1–C4) value. The materials include concrete, cement, steel, aluminium, masonry, plasterboard, glass, insulation, timber and asphalt.
+The sample dataset has 15 materials and 24 coefficients, drawn from all five source types: 12 EPD, 2 PCF, 4 NABERS, 4 AusLCI and 2 custom. It includes the cases the selection rules must handle: several product EPDs for one material, state-only data, an expired EPD, international fallbacks, different indicators and an end-of-life (C1–C4) value. Two fictional PCF sources are marked `restricted` and `unknown`, so the demo and tests also show withheld values. The materials include concrete, cement, steel, aluminium, masonry, plasterboard, glass, insulation, timber and asphalt.
 
 > ⚠️ **The sample data is illustrative only.** Manufacturers, products, EPD numbers, record identifiers and document URLs are **fictional**. GWP values only indicate typical Australian magnitudes. AusLCI and NABERS release versions are placeholders. **Do not use the sample data for design, procurement or reporting.**
 
@@ -201,7 +224,7 @@ The sample dataset has 15 materials and 24 coefficients, drawn from all five sou
 
 These are the main ones. The full list is in [docs/data-model.md §9](docs/data-model.md#9-limitations-and-risks).
 
-- **Licensing.** AusLCI, NABERS and individual EPD and PCF owners set their own terms. Custom fallback values keep the terms of whatever they were derived from. Each data source records a `redistribution` flag, but every source's terms need legal review before any data is published.
+- **Source terms travel with the data.** EPD, PCF, NABERS and AusLCI publishers set their own terms. The registry records them and returns them with every value; a connecting tool must follow them in its own use.
 - **Indicators are not interchangeable.** EN 15804+A1 `GWP`, EN 15804+A2 `GWP-total` and ISO 14067 / LCI `GWP-GHG` treat biogenic carbon differently. The registry labels each value and does not convert between them.
 - **The taxonomy is a starting point.** The material classification is a seed list. Mappings to Uniclass, NATSPEC and IFC are planned.
 
@@ -211,7 +234,7 @@ These are the main ones. The full list is in [docs/data-model.md §9](docs/data-
 - [x] **2. Database.** Supabase / PostgreSQL built from migrations, with an illustrative sample dataset, a read-only public API and automated tests ([supabase/](supabase/README.md)).
 - [x] **3. Selection engine.** Apply the EPD → PCF → NABERS → AusLCI → custom priority order, with compatibility checks for GWP indicator, life-cycle modules, unit, validity date and geography. By default it picks the most conservative of equally ranked values; a designer can choose a specific product (EPD or PCF) instead. Every choice is explained ([docs/selection-rules.md](docs/selection-rules.md)).
 - [x] **4. API.** A stable, versioned API for calculators and BIM tools: search materials, list all of a material's datasets and product options, and get the selected coefficient ([docs/api.md](docs/api.md)).
-- [ ] **5. Licensing and first real data.** Review the terms of each data source, publish values only where they allow it, and load a small, hand-checked real Australian dataset.
+- [x] **5. Licensing and first real data.** Review and classification of each source ([register](docs/licensing/source-register.md)), publication rules enforced in the database and API, and a first real dataset: 46 NABERS national emission factors and 47 AusLCI construction processes (187 coefficients), each checked twice against the source ([real_data/](real_data/README.md)).
 - [ ] **6. Ingestion.** Python connectors (NABERS, AusLCI, EPDs, PCFs, custom fallback) that write to a private staging area with validation, duplicate detection and an approval step before anything is published.
 - [ ] **7. Administration and maintenance.** Maintainer sign-in, a simple review page, corrections that never overwrite history, scheduled imports with monitoring and expiry alerts, data-quality reports, and mappings to Uniclass, NATSPEC and IFC.
 
@@ -239,13 +262,16 @@ The integrity checks need only Python:
 
 ```sh
 python tests/check_sample_data.py
+python tests/check_real_data.py
 ```
 
-The database tests need a database built from the migrations and seed (see Quick start). `db_tests.sql` checks the imported data, row-level security, duplicate and invalid records that must be rejected, and, on Supabase, that the public API role can read `api_v1` but nothing else. `selection_tests.sql` checks every compatibility check and ranking step, designer's choices, errors and the API functions. Both roll back their own changes.
+The database tests need a database built from the migrations and seed (see Quick start). `db_tests.sql` checks the imported data, row-level security, duplicate and invalid records that must be rejected, and, on Supabase, that the public API role can read `api_v1` but nothing else. `selection_tests.sql` checks every compatibility check and ranking step, designer's choices, errors and the API functions. `publication_tests.sql` checks that values from sources not classified `allowed` are withheld and never selected, and that attribution is returned. All three roll back their own changes. `real_data_tests.sql` runs instead on a production-like database built from the migrations and `supabase/real_data.sql`.
 
 ```sh
 psql -d carbon_aggregator -v ON_ERROR_STOP=1 -q -f tests/db_tests.sql
 psql -d carbon_aggregator -v ON_ERROR_STOP=1 -q -f tests/selection_tests.sql
+psql -d carbon_aggregator -v ON_ERROR_STOP=1 -q -f tests/publication_tests.sql
+psql -d production_check -v ON_ERROR_STOP=1 -q -f tests/real_data_tests.sql   # migrations + real_data.sql
 # on local Supabase, use postgresql://postgres:postgres@127.0.0.1:54322/postgres as the database
 ```
 
@@ -255,7 +281,7 @@ The REST API tests need a running Supabase (`supabase start`) and its anon key:
 SUPABASE_URL=http://127.0.0.1:54321 SUPABASE_ANON_KEY=<anon key> python tests/api_tests.py
 ```
 
-GitHub Actions runs all of these on every push and pull request (`.github/workflows/tests.yml`): the SQL tests on plain PostgreSQL 17, and everything, including the HTTP tests, on the full Supabase stack. It also checks that the generated files are up to date.
+GitHub Actions runs all of these on every push and pull request (`.github/workflows/tests.yml`): the SQL tests on plain PostgreSQL 17, and everything, including the HTTP tests, on the full Supabase stack. It also checks that the generated files are up to date, checks the real dataset, and builds a production-like database from the migrations and the real dataset.
 
 ## Contributing
 
@@ -268,8 +294,8 @@ The project uses two licences:
 | What | Licence |
 |---|---|
 | Code: the SQL in `supabase/` (except the sample data in `seed.sql`), scripts, tests, and any future application, API or ingestion code | [MIT](LICENSE) |
-| Documentation and data: `docs/`, `sample_data/`, the sample data in `supabase/seed.sql`, and the READMEs | [CC BY 4.0](LICENSE-CC-BY-4.0) |
+| Documentation and the project's own data: `docs/`, `sample_data/`, the sample data in `supabase/seed.sql`, the registry's curation and custom factors, and the READMEs | [CC BY 4.0](LICENSE-CC-BY-4.0) |
 
 Copyright © 2026 Victor Bunster.
 
-These licences cover only this project's own work. Data taken from third-party sources (EPDs, PCFs, NABERS, AusLCI, and anything cited by custom fallback values) stays under the terms of its original publisher, which may restrict redistribution.
+These licences cover only this project's own work. **Third-party values keep their own terms:** data taken from EPDs, PCFs, NABERS, AusLCI and anything a custom factor is derived from stays under the terms of its original publisher, which may restrict redistribution. The registry publishes such values only where those terms allow it, as recorded in the [source register](docs/licensing/source-register.md), and shows any attribution they require.
