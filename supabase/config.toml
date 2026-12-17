@@ -32,6 +32,5 @@ enable_signup = false
 # The admin page (admin/index.html) is where the magic link returns.
 site_url = "http://127.0.0.1:8000/admin/"
 additional_redirect_urls = ["https://victorbunster.github.io/carbon-aggregator/admin/"]
-
-[auth.email]
-enable_signup = false
+# Keep the email provider itself enabled ([auth.email] enable_signup = false
+# would turn off email sign-in, magic links included).
