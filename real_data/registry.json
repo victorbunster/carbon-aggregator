@@ -1,6 +1,6 @@
 {
   "_notice": "REAL DATA. Values are transcribed from the published sources named in data_source and source_document, only from sources classified 'allowed' in docs/licensing/source-register.md. Never add fictional or sample records to this file.",
-  "_status": "NABERS National Material Emission Factors Database v2026.3 (46 default factors), AusLCI V48 carbon emission factors (43 processes from the construction spreadsheet, 4 from the public browse table; three indicators each) and 15 EPD Australasia EPDs (16 products; GWP-total and GWP-GHG each), transcribed and checked 2026-12-17.",
+  "_status": "NABERS National Material Emission Factors Database v2026.3 (46 default factors), AusLCI V48 carbon emission factors (43 processes from the construction spreadsheet, 4 from the public browse table; three indicators each), 15 EPD Australasia EPDs (16 products; GWP-total and GWP-GHG each) and 10 Rebuilt product carbon footprints (GWP-fossil), transcribed and checked 2026-12-17.",
   "_reviewed": "2026-12-17",
   "material_category": [
     {
@@ -698,6 +698,76 @@
       "abn": null,
       "country_code": "AU",
       "website": null
+    },
+    {
+      "id": "mfr-littlehampton-bricks",
+      "name": "Littlehampton Clay Bricks and Pavers Pty Ltd",
+      "abn": null,
+      "country_code": "AU",
+      "website": null
+    },
+    {
+      "id": "mfr-selkirk",
+      "name": "Selkirk Pty Ltd",
+      "abn": null,
+      "country_code": "AU",
+      "website": null
+    },
+    {
+      "id": "mfr-krause-bricks",
+      "name": "The Krause Bricks Unit Trust",
+      "abn": null,
+      "country_code": "AU",
+      "website": null
+    },
+    {
+      "id": "mfr-baines-masonry",
+      "name": "Baines Masonry Blocks Pty Ltd",
+      "abn": null,
+      "country_code": "AU",
+      "website": null
+    },
+    {
+      "id": "mfr-national-masonry",
+      "name": "National Masonry Pty Ltd",
+      "abn": null,
+      "country_code": "AU",
+      "website": null
+    },
+    {
+      "id": "mfr-bcp-building-products",
+      "name": "BCP Building Products",
+      "abn": null,
+      "country_code": "AU",
+      "website": null
+    },
+    {
+      "id": "mfr-island-block-paving",
+      "name": "Island Block & Paving",
+      "abn": null,
+      "country_code": "AU",
+      "website": null
+    },
+    {
+      "id": "mfr-midland-brick",
+      "name": "Midland Brick",
+      "abn": null,
+      "country_code": "AU",
+      "website": null
+    },
+    {
+      "id": "mfr-cowra-concrete-products",
+      "name": "Cowra Concrete Products Pty Ltd",
+      "abn": null,
+      "country_code": "AU",
+      "website": null
+    },
+    {
+      "id": "mfr-crafted-hardwoods",
+      "name": "Crafted Hardwoods Pty Ltd",
+      "abn": null,
+      "country_code": "AU",
+      "website": null
     }
   ],
   "product": [
@@ -828,6 +898,86 @@
       "name": "Villaboard Lining 9 mm",
       "product_code": null,
       "description": "Fibre cement internal wall lining, 9 mm."
+    },
+    {
+      "id": "prd-littlehampton-bricks-pavers",
+      "material_id": "masonry-clay-brick",
+      "manufacturer_id": "mfr-littlehampton-bricks",
+      "name": "Littlehampton Bricks and Pavers",
+      "product_code": null,
+      "description": "Average tonne of wire-cut, batch-fired clay brick and paver production (all colours and sizes)."
+    },
+    {
+      "id": "prd-selkirk-rebellion-red",
+      "material_id": "masonry-clay-brick",
+      "manufacturer_id": "mfr-selkirk",
+      "name": "Rebellion Red Clay Brick",
+      "product_code": null,
+      "description": "Clay fired brick."
+    },
+    {
+      "id": "prd-krause-emperor-brick",
+      "material_id": "masonry-clay-brick",
+      "manufacturer_id": "mfr-krause-bricks",
+      "name": "Krause Emperor Brick",
+      "product_code": null,
+      "description": "Elongated clay brick, 390 x 105 x 45 mm."
+    },
+    {
+      "id": "prd-baines-masonry-all",
+      "material_id": "masonry-concrete-block",
+      "manufacturer_id": "mfr-baines-masonry",
+      "name": "Baines Masonry All Products",
+      "product_code": null,
+      "description": "Average of the concrete masonry range: structural blocks, retaining wall systems, pavers and landscaping products."
+    },
+    {
+      "id": "prd-national-masonry-2042unv",
+      "material_id": "masonry-concrete-block",
+      "manufacturer_id": "mfr-national-masonry",
+      "name": "20.42UNV structural masonry block",
+      "product_code": null,
+      "description": "390 x 190 x 190 structural masonry block."
+    },
+    {
+      "id": "prd-bcp-grey-block",
+      "material_id": "masonry-concrete-block",
+      "manufacturer_id": "mfr-bcp-building-products",
+      "name": "Grey Block",
+      "product_code": null,
+      "description": "Manufactured grey concrete block. Published to two decimal places."
+    },
+    {
+      "id": "prd-island-block-natural-grey",
+      "material_id": "masonry-concrete-block",
+      "manufacturer_id": "mfr-island-block-paving",
+      "name": "Natural Grey Products (masonry block range)",
+      "product_code": null,
+      "description": "Natural grey masonry block range, 100 to 300 mm series."
+    },
+    {
+      "id": "prd-midland-recycled-blokstone",
+      "material_id": "masonry-concrete-block",
+      "manufacturer_id": "mfr-midland-brick",
+      "name": "Recycled Blokstone",
+      "product_code": null,
+      "description": "Engineered metre block with recycled content, for retaining, feature, screen and boundary walls."
+    },
+    {
+      "id": "prd-cowra-full-factory",
+      "material_id": "masonry-concrete-block",
+      "manufacturer_id": "mfr-cowra-concrete-products",
+      "name": "Cowra Concrete Products - Bricks, Blocks, Pavers, Retaining Walls (full factory)",
+      "product_code": null,
+      "description": "Full-factory average of vibrated concrete masonry: bricks, blocks, retaining walls, pavers, garden walling and edging."
+    },
+    {
+      "id": "prd-crafted-hardwoods-blackbutt",
+      "material_id": "timber-lvl",
+      "manufacturer_id": "mfr-crafted-hardwoods",
+      "name": "Crafted Hardwoods Blackbutt",
+      "product_code": null,
+      "description": "Engineered hardwood billets of rotary-peeled PEFC-certified Blackbutt veneers bonded with a water-based nano-resin; 950.5 kg per m3."
     }
   ],
   "data_source": [
@@ -885,6 +1035,17 @@
       "redistribution": "allowed",
       "attribution": "Carbon Aggregator, CC BY 4.0",
       "notes": null
+    },
+    {
+      "id": "rebuilt",
+      "source_type": "PCF",
+      "name": "Rebuilt product carbon footprints",
+      "publisher": "EcoMarket Data Pty Ltd, trading as Rebuilt",
+      "url": "https://rebuilt.eco/products",
+      "licence": "Verified PCF reports published on the public Rebuilt marketplace, compiled with provenance and links under the project's position. Rebuilt Terms of Use (18 February 2026): the short report of every verified PCF is published on the marketplace (cl. 12); the platform, its databases and content stay Rebuilt's or its licensors' and must not be copied, republished or distributed without written permission (cl. 16); declaration owners keep their data (cl. 9). Connecting tools follow these terms for their own use. See docs/licensing/source-register.md section 5.",
+      "redistribution": "allowed",
+      "attribution": "Source: Rebuilt (rebuilt.eco), verified Product Carbon Footprint",
+      "notes": "Reports are linked, never hosted. Rebuilt PCFs report fossil GWP for A1-A3 as the headline result."
     }
   ],
   "source_document": [
@@ -1304,6 +1465,246 @@
         "epd_page": "https://epd-australasia.com/epd/fibre-cement-products-from-james-hardie-australia-pty-ltd/"
       },
       "notes": "Version date 2023-07-17; first published 2020-10-01. Results per square metre of installed product; the 'Tot.A1-A3' column is used."
+    },
+    {
+      "id": "01a28273-32f8-72af-8737-58c6b79ff245",
+      "data_source_id": "rebuilt",
+      "external_id": "rebuilt-pcf-a7027aea-ada6-4bd6-92f0-709bfea5a2e8",
+      "title": "Littlehampton Bricks and Pavers: Independently Verified Product Carbon Footprint (PCF) Full Report",
+      "version": "2025-10-14",
+      "standard": "ISO 14067 (verified by Rebuilt to ISO 14064-3, limited assurance)",
+      "pcr": "EN 15804+A2:2019",
+      "third_party_verified": true,
+      "publication_date": "2025-10-14",
+      "valid_from": "2025-10-14",
+      "valid_until": "2030-10-14",
+      "url": "https://d13iozmloh5k2y.cloudfront.net/published-pcf-reports/a7027aea-ada6-4bd6-92f0-709bfea5a2e8.pdf",
+      "retrieved_at": "2026-12-17T16:19:00+11:00",
+      "source_attributes": {
+        "file_name": "a7027aea-ada6-4bd6-92f0-709bfea5a2e8.pdf",
+        "file_sha256": "0a2bf36b9742e366742e9da54a6a38058219449046b4f29526571cc1fef7c942",
+        "file_bytes": 2523846,
+        "rebuilt_product_page": "https://rebuilt.eco/product/1578b54c-0b38-4c1f-a1b3-8b6e87b1ea61",
+        "plant": "Littlehampton (SA)",
+        "declaration_owner": "Littlehampton Clay Bricks and Pavers Pty Ltd"
+      },
+      "notes": "Rebuilt reports carry no registration number; the report's file id is used. Verified by Rebuilt's own LCA reviewers (ISO 14064-3, limited assurance), not by an EPD programme."
+    },
+    {
+      "id": "01a28273-32fb-7399-9d31-38293a0caba2",
+      "data_source_id": "rebuilt",
+      "external_id": "rebuilt-pcf-065de6c9-9717-4365-b4c2-6d25f60e16f9",
+      "title": "Rebellion Red Clay Brick: Independently Verified Product Carbon Footprint (PCF) Full Report",
+      "version": "2025-10-16",
+      "standard": "ISO 14067 (verified by Rebuilt to ISO 14064-3, limited assurance)",
+      "pcr": "EN 15804+A2:2019",
+      "third_party_verified": true,
+      "publication_date": "2025-10-16",
+      "valid_from": "2025-10-16",
+      "valid_until": "2030-10-16",
+      "url": "https://d13iozmloh5k2y.cloudfront.net/published-pcf-reports/065de6c9-9717-4365-b4c2-6d25f60e16f9.pdf",
+      "retrieved_at": "2026-12-17T16:19:00+11:00",
+      "source_attributes": {
+        "file_name": "065de6c9-9717-4365-b4c2-6d25f60e16f9.pdf",
+        "file_sha256": "276685372d1a1c6458c30692fe68457290361c50b0db962107dad398f2d68048",
+        "file_bytes": 2496784,
+        "rebuilt_product_page": "https://rebuilt.eco/product/c252886d-e12d-42e7-9ee2-ace624097cf1",
+        "plant": "Ballarat North (VIC)",
+        "declaration_owner": "Selkirk Pty Ltd"
+      },
+      "notes": "Rebuilt reports carry no registration number; the report's file id is used. Verified by Rebuilt's own LCA reviewers (ISO 14064-3, limited assurance), not by an EPD programme."
+    },
+    {
+      "id": "01a28273-32fd-700f-9c27-ba7bf8d04e04",
+      "data_source_id": "rebuilt",
+      "external_id": "rebuilt-pcf-75d7ce39-888b-452b-93e3-3c4bf91fb2e2",
+      "title": "Krause Emperor Brick: Independently Verified Product Carbon Footprint (PCF) Full Report",
+      "version": "2025-08-22",
+      "standard": "ISO 14067 (verified by Rebuilt to ISO 14064-3, limited assurance)",
+      "pcr": "EN 15804+A2:2019",
+      "third_party_verified": true,
+      "publication_date": "2025-08-22",
+      "valid_from": "2025-08-22",
+      "valid_until": "2030-08-22",
+      "url": "https://d13iozmloh5k2y.cloudfront.net/published-pcf-reports/75d7ce39-888b-452b-93e3-3c4bf91fb2e2.pdf",
+      "retrieved_at": "2026-12-17T16:19:00+11:00",
+      "source_attributes": {
+        "file_name": "75d7ce39-888b-452b-93e3-3c4bf91fb2e2.pdf",
+        "file_sha256": "b7b82c228a40438ed988ec51168baaa1002d98c2430bb03e3b5c125b13a44bde",
+        "file_bytes": 2522767,
+        "rebuilt_product_page": "https://rebuilt.eco/product/803fbca2-ad29-4f39-9a63-15cdc72855ee",
+        "plant": "Stawell (VIC)",
+        "declaration_owner": "The Krause Bricks Unit Trust"
+      },
+      "notes": "Rebuilt reports carry no registration number; the report's file id is used. Verified by Rebuilt's own LCA reviewers (ISO 14064-3, limited assurance), not by an EPD programme."
+    },
+    {
+      "id": "01a28273-3300-73d6-b656-5668af45d40f",
+      "data_source_id": "rebuilt",
+      "external_id": "rebuilt-pcf-2eed9007-7c04-48bd-a28f-5b6e44316d51",
+      "title": "Baines Masonry All Products: Independently Verified Product Carbon Footprint (PCF) Full Report",
+      "version": "2025-10-14",
+      "standard": "ISO 14067 (verified by Rebuilt to ISO 14064-3, limited assurance)",
+      "pcr": "EN 15804+A2:2019",
+      "third_party_verified": true,
+      "publication_date": "2025-10-14",
+      "valid_from": "2025-10-14",
+      "valid_until": "2030-10-14",
+      "url": "https://d13iozmloh5k2y.cloudfront.net/published-pcf-reports/2eed9007-7c04-48bd-a28f-5b6e44316d51.pdf",
+      "retrieved_at": "2026-12-17T16:19:00+11:00",
+      "source_attributes": {
+        "file_name": "2eed9007-7c04-48bd-a28f-5b6e44316d51.pdf",
+        "file_sha256": "dd06271e8632e118c577990438a8168f80332de0282bbad5b35246722a2a6355",
+        "file_bytes": 2508610,
+        "rebuilt_product_page": "https://rebuilt.eco/product/d2b3c5a5-c936-4578-b666-081fea68c387",
+        "plant": "Appin (NSW)",
+        "declaration_owner": "Baines Masonry Blocks Pty Ltd"
+      },
+      "notes": "Rebuilt reports carry no registration number; the report's file id is used. Verified by Rebuilt's own LCA reviewers (ISO 14064-3, limited assurance), not by an EPD programme."
+    },
+    {
+      "id": "01a28273-3302-7330-96f4-808718aebf38",
+      "data_source_id": "rebuilt",
+      "external_id": "rebuilt-pcf-5ea465ab-2de5-42c4-9db6-eb6014b0a19f",
+      "title": "20.42UNV structural masonry block: Independently Verified Product Carbon Footprint (PCF) Full Report",
+      "version": "2025-10-16",
+      "standard": "ISO 14067 (verified by Rebuilt to ISO 14064-3, limited assurance)",
+      "pcr": "EN 15804+A2:2019",
+      "third_party_verified": true,
+      "publication_date": "2025-10-16",
+      "valid_from": "2025-10-16",
+      "valid_until": "2030-10-16",
+      "url": "https://d13iozmloh5k2y.cloudfront.net/published-pcf-reports/5ea465ab-2de5-42c4-9db6-eb6014b0a19f.pdf",
+      "retrieved_at": "2026-12-17T16:19:00+11:00",
+      "source_attributes": {
+        "file_name": "5ea465ab-2de5-42c4-9db6-eb6014b0a19f.pdf",
+        "file_sha256": "1c91811e7e4ef7a40382193b5254af24f5c986b3523a0a5c9a65e443a785eb9c",
+        "file_bytes": 2521707,
+        "rebuilt_product_page": "https://rebuilt.eco/product/da0bd81d-95f1-4faf-ae4b-2e3079e8e14b",
+        "plant": "Deer Park (VIC)",
+        "declaration_owner": "National Masonry Pty Ltd"
+      },
+      "notes": "Rebuilt reports carry no registration number; the report's file id is used. Verified by Rebuilt's own LCA reviewers (ISO 14064-3, limited assurance), not by an EPD programme."
+    },
+    {
+      "id": "01a28273-3305-73d6-83cd-1f28f07f509f",
+      "data_source_id": "rebuilt",
+      "external_id": "rebuilt-pcf-c904236d-f076-4ac3-936a-9235eb7eed62",
+      "title": "Grey Block: Independently Verified Product Carbon Footprint (PCF) Full Report",
+      "version": "2025-10-24",
+      "standard": "ISO 14067 (verified by Rebuilt to ISO 14064-3, limited assurance)",
+      "pcr": "EN 15804+A2:2019",
+      "third_party_verified": true,
+      "publication_date": "2025-10-24",
+      "valid_from": "2025-10-24",
+      "valid_until": "2030-10-24",
+      "url": "https://d13iozmloh5k2y.cloudfront.net/published-pcf-reports/c904236d-f076-4ac3-936a-9235eb7eed62.pdf",
+      "retrieved_at": "2026-12-17T16:19:00+11:00",
+      "source_attributes": {
+        "file_name": "c904236d-f076-4ac3-936a-9235eb7eed62.pdf",
+        "file_sha256": "d3d1a9e9a0ba329583a3971231a47c0a841828c949ca755d0e22773dcd6e505a",
+        "file_bytes": 2522908,
+        "rebuilt_product_page": "https://rebuilt.eco/product/61014625-685f-4d32-b448-1e89acf16c43",
+        "plant": "South Bathurst (NSW)",
+        "declaration_owner": "BCP Building Products"
+      },
+      "notes": "Rebuilt reports carry no registration number; the report's file id is used. Verified by Rebuilt's own LCA reviewers (ISO 14064-3, limited assurance), not by an EPD programme."
+    },
+    {
+      "id": "01a28273-3308-755e-8e62-269bb2c08dd3",
+      "data_source_id": "rebuilt",
+      "external_id": "rebuilt-pcf-9e674b5b-648b-49af-bee8-97a94fe871b4",
+      "title": "Natural Grey Products (masonry block range): Independently Verified Product Carbon Footprint (PCF) Full Report",
+      "version": "2025-12-11",
+      "standard": "ISO 14067 (verified by Rebuilt to ISO 14064-3, limited assurance)",
+      "pcr": "EN 15804+A2:2019",
+      "third_party_verified": true,
+      "publication_date": "2025-12-11",
+      "valid_from": "2025-12-11",
+      "valid_until": "2030-12-11",
+      "url": "https://d13iozmloh5k2y.cloudfront.net/published-pcf-reports/9e674b5b-648b-49af-bee8-97a94fe871b4.pdf",
+      "retrieved_at": "2026-12-17T16:19:00+11:00",
+      "source_attributes": {
+        "file_name": "9e674b5b-648b-49af-bee8-97a94fe871b4.pdf",
+        "file_sha256": "d8ea8ff491d617dea825c390da4f7a85b8d4445e576fd1778b1a102ba8a7faa7",
+        "file_bytes": 2898491,
+        "rebuilt_product_page": "https://rebuilt.eco/product/834b1b9f-1112-4844-8ba4-d8816dfb9210",
+        "plant": "Perth (WA), as stated in the report",
+        "declaration_owner": "Island Block & Paving"
+      },
+      "notes": "Rebuilt reports carry no registration number; the report's file id is used. Verified by Rebuilt's own LCA reviewers (ISO 14064-3, limited assurance), not by an EPD programme."
+    },
+    {
+      "id": "01a28273-330b-76ed-a698-a973e089f74f",
+      "data_source_id": "rebuilt",
+      "external_id": "rebuilt-pcf-433378e9-6c5f-4e97-95d7-33fe3b2a2c19",
+      "title": "Recycled Blokstone: Independently Verified Product Carbon Footprint (PCF) Full Report",
+      "version": "2026-01-29",
+      "standard": "ISO 14067 (verified by Rebuilt to ISO 14064-3, limited assurance)",
+      "pcr": "EN 15804+A2:2019",
+      "third_party_verified": true,
+      "publication_date": "2026-01-29",
+      "valid_from": "2026-01-29",
+      "valid_until": "2031-01-29",
+      "url": "https://d13iozmloh5k2y.cloudfront.net/published-pcf-reports/433378e9-6c5f-4e97-95d7-33fe3b2a2c19.pdf",
+      "retrieved_at": "2026-12-17T16:19:00+11:00",
+      "source_attributes": {
+        "file_name": "433378e9-6c5f-4e97-95d7-33fe3b2a2c19.pdf",
+        "file_sha256": "49a092dab11415ff27790966697f1aaddae802080f40f787059c8c7cf6035e1a",
+        "file_bytes": 5397340,
+        "rebuilt_product_page": "https://rebuilt.eco/product/015dd9d4-a55d-4895-8e7f-f54ac89d92cc",
+        "plant": "Hazelmere (WA)",
+        "declaration_owner": "Midland Brick"
+      },
+      "notes": "Rebuilt reports carry no registration number; the report's file id is used. Verified by Rebuilt's own LCA reviewers (ISO 14064-3, limited assurance), not by an EPD programme."
+    },
+    {
+      "id": "01a28273-330f-744f-8ccf-d2704312eca3",
+      "data_source_id": "rebuilt",
+      "external_id": "rebuilt-pcf-f808b5a4-f2e9-41e6-8c66-548c2f4dff63",
+      "title": "Cowra Concrete Products - Bricks, Blocks, Pavers, Retaining Walls (full factory): Independently Verified Product Carbon Footprint (PCF) Full Report",
+      "version": "2025-10-16",
+      "standard": "ISO 14067 (verified by Rebuilt to ISO 14064-3, limited assurance)",
+      "pcr": "EN 15804+A2:2019",
+      "third_party_verified": true,
+      "publication_date": "2025-10-16",
+      "valid_from": "2025-10-16",
+      "valid_until": "2030-10-16",
+      "url": "https://d13iozmloh5k2y.cloudfront.net/published-pcf-reports/f808b5a4-f2e9-41e6-8c66-548c2f4dff63.pdf",
+      "retrieved_at": "2026-12-17T16:19:00+11:00",
+      "source_attributes": {
+        "file_name": "f808b5a4-f2e9-41e6-8c66-548c2f4dff63.pdf",
+        "file_sha256": "1abf9b8cd9f5619bfaa00d7cfa42eb37ce21de7b298d59f225144a058e2eae65",
+        "file_bytes": 2513620,
+        "rebuilt_product_page": "https://rebuilt.eco/product/587c9b89-f90c-4f46-b165-c6f039857095",
+        "plant": "Cowra (NSW)",
+        "declaration_owner": "Cowra Concrete Products Pty Ltd"
+      },
+      "notes": "Rebuilt reports carry no registration number; the report's file id is used. Verified by Rebuilt's own LCA reviewers (ISO 14064-3, limited assurance), not by an EPD programme."
+    },
+    {
+      "id": "01a28273-3312-75ea-b844-6e52b2814338",
+      "data_source_id": "rebuilt",
+      "external_id": "rebuilt-pcf-625935ea-9aee-410f-870d-56f217781bec",
+      "title": "Crafted Hardwoods Blackbutt: Independently Verified Product Carbon Footprint (PCF) Full Report",
+      "version": "2026-05-19",
+      "standard": "ISO 14067 (verified by Rebuilt to ISO 14064-3, limited assurance)",
+      "pcr": "EN 15804+A2:2019",
+      "third_party_verified": true,
+      "publication_date": "2026-05-19",
+      "valid_from": "2026-05-19",
+      "valid_until": "2031-05-19",
+      "url": "https://d13iozmloh5k2y.cloudfront.net/published-pcf-reports/625935ea-9aee-410f-870d-56f217781bec.pdf",
+      "retrieved_at": "2026-12-17T16:19:00+11:00",
+      "source_attributes": {
+        "file_name": "625935ea-9aee-410f-870d-56f217781bec.pdf",
+        "file_sha256": "a026e5f042cd310320a5aa59d97c792dcccd6cb94de09c16d9ba3a6f49b54b78",
+        "file_bytes": 2741752,
+        "rebuilt_product_page": "https://rebuilt.eco/product/0741e9e9-e109-48ca-a50f-6dcf0a58f805",
+        "plant": "North Plympton (SA)",
+        "declaration_owner": "Crafted Hardwoods Pty Ltd"
+      },
+      "notes": "Veneer-based engineered hardwood billets, mapped to LVL (the closest registry material). Rebuilt reports carry no registration number; the report's file id is used. Verified by Rebuilt's own LCA reviewers (ISO 14064-3, limited assurance), not by an EPD programme."
     }
   ],
   "carbon_coefficient": [
@@ -8746,6 +9147,586 @@
         "A2",
         "A3"
       ]
+    },
+    {
+      "id": "01a28273-32fb-7399-9d31-3828bac3a193",
+      "material_id": "masonry-clay-brick",
+      "product_id": "prd-littlehampton-bricks-pavers",
+      "source_document_id": "01a28273-32f8-72af-8737-58c6b79ff245",
+      "source_record_id": "p. 4, row \"Total upfront carbon (Fossil) (A1-A3)\", A1-A3",
+      "source_record_name": "Littlehampton Bricks and Pavers",
+      "source_url": "https://rebuilt.eco/product/1578b54c-0b38-4c1f-a1b3-8b6e87b1ea61",
+      "geography_code": "AU",
+      "gwp_indicator": "GWP-fossil",
+      "characterisation_method": "EN 15804+A2 GWP-fossil, as reported in the Rebuilt PCF (ISO 14067)",
+      "system_boundary": "cradle-to-gate",
+      "data_specificity": "manufacturer-average",
+      "declared_value": 38.41,
+      "declared_value_unit": "kgCO2e",
+      "declared_quantity": 1,
+      "declared_unit": "t",
+      "gwp_value": 0.03841,
+      "unit": "kg",
+      "normalisation_factor": 0.001,
+      "normalisation_note": "Declared per tonne; normalised to per kg.",
+      "status": "active",
+      "source_attributes": {
+        "pdf_page": 4,
+        "pdf_row": "Total upfront carbon (Fossil) (A1-A3)",
+        "pdf_value_index": 0,
+        "pdf_context": "Littlehampton Bricks and Pavers",
+        "stage_rows_a1_a2_a3_kgco2e": {
+          "Fossil": [
+            "7.81",
+            "12.14",
+            "18.45"
+          ],
+          "Biogenic": [
+            "-0.01",
+            "0.00",
+            "-2.04"
+          ],
+          "Luluc": [
+            "< 0.01",
+            "0.00",
+            "< 0.01"
+          ],
+          "Total": [
+            "7.81",
+            "12.14",
+            "16.41"
+          ]
+        },
+        "stage_note": "Per-stage results as printed in 'Carbon intensity by life cycle stage' (p. 4); the report gives no single A1-A3 GWP-total.",
+        "stage_pdf_page": 4
+      },
+      "modules": [
+        "A1",
+        "A2",
+        "A3"
+      ]
+    },
+    {
+      "id": "01a28273-32fd-700f-9c27-ba7af8190a76",
+      "material_id": "masonry-clay-brick",
+      "product_id": "prd-selkirk-rebellion-red",
+      "source_document_id": "01a28273-32fb-7399-9d31-38293a0caba2",
+      "source_record_id": "p. 4, row \"Total upfront carbon (Fossil) (A1-A3)\", A1-A3",
+      "source_record_name": "Rebellion Red Clay Brick",
+      "source_url": "https://rebuilt.eco/product/c252886d-e12d-42e7-9ee2-ace624097cf1",
+      "geography_code": "AU",
+      "gwp_indicator": "GWP-fossil",
+      "characterisation_method": "EN 15804+A2 GWP-fossil, as reported in the Rebuilt PCF (ISO 14067)",
+      "system_boundary": "cradle-to-gate",
+      "data_specificity": "product",
+      "declared_value": 196.8,
+      "declared_value_unit": "kgCO2e",
+      "declared_quantity": 1,
+      "declared_unit": "t",
+      "gwp_value": 0.1968,
+      "unit": "kg",
+      "normalisation_factor": 0.001,
+      "normalisation_note": "Declared per tonne; normalised to per kg.",
+      "status": "active",
+      "source_attributes": {
+        "pdf_page": 4,
+        "pdf_row": "Total upfront carbon (Fossil) (A1-A3)",
+        "pdf_value_index": 0,
+        "pdf_context": "Rebellion Red Clay Brick",
+        "stage_rows_a1_a2_a3_kgco2e": {
+          "Fossil": [
+            "7.91",
+            "2.34",
+            "186.55"
+          ],
+          "Biogenic": [
+            "-0.01",
+            "0.00",
+            "-0.00"
+          ],
+          "Luluc": [
+            "< 0.01",
+            "0.00",
+            "< 0.01"
+          ],
+          "Total": [
+            "7.92",
+            "2.34",
+            "186.55"
+          ]
+        },
+        "stage_note": "Per-stage results as printed in 'Carbon intensity by life cycle stage' (p. 4); the report gives no single A1-A3 GWP-total.",
+        "stage_pdf_page": 4
+      },
+      "modules": [
+        "A1",
+        "A2",
+        "A3"
+      ]
+    },
+    {
+      "id": "01a28273-3300-73d6-b656-5667809487e2",
+      "material_id": "masonry-clay-brick",
+      "product_id": "prd-krause-emperor-brick",
+      "source_document_id": "01a28273-32fd-700f-9c27-ba7bf8d04e04",
+      "source_record_id": "p. 4, row \"Total upfront carbon (Fossil) (A1-A3)\", A1-A3",
+      "source_record_name": "Krause Emperor Brick",
+      "source_url": "https://rebuilt.eco/product/803fbca2-ad29-4f39-9a63-15cdc72855ee",
+      "geography_code": "AU",
+      "gwp_indicator": "GWP-fossil",
+      "characterisation_method": "EN 15804+A2 GWP-fossil, as reported in the Rebuilt PCF (ISO 14067)",
+      "system_boundary": "cradle-to-gate",
+      "data_specificity": "product",
+      "declared_value": 343.67,
+      "declared_value_unit": "kgCO2e",
+      "declared_quantity": 1,
+      "declared_unit": "t",
+      "gwp_value": 0.34367,
+      "unit": "kg",
+      "normalisation_factor": 0.001,
+      "normalisation_note": "Declared per tonne; normalised to per kg.",
+      "status": "active",
+      "source_attributes": {
+        "pdf_page": 4,
+        "pdf_row": "Total upfront carbon (Fossil) (A1-A3)",
+        "pdf_value_index": 0,
+        "pdf_context": "Krause Emperor Brick",
+        "stage_rows_a1_a2_a3_kgco2e": {
+          "Fossil": [
+            "24.74",
+            "46.09",
+            "272.84"
+          ],
+          "Biogenic": [
+            "0.19",
+            "0.00",
+            "-25.80"
+          ],
+          "Luluc": [
+            "< 0.01",
+            "0.00",
+            "0.02"
+          ],
+          "Total": [
+            "24.94",
+            "46.09",
+            "247.05"
+          ]
+        },
+        "stage_note": "Per-stage results as printed in 'Carbon intensity by life cycle stage' (p. 4); the report gives no single A1-A3 GWP-total.",
+        "stage_pdf_page": 4
+      },
+      "modules": [
+        "A1",
+        "A2",
+        "A3"
+      ]
+    },
+    {
+      "id": "01a28273-3302-7330-96f4-80867e4b79ab",
+      "material_id": "masonry-concrete-block",
+      "product_id": "prd-baines-masonry-all",
+      "source_document_id": "01a28273-3300-73d6-b656-5668af45d40f",
+      "source_record_id": "p. 4, row \"Total upfront carbon (Fossil) (A1-A3)\", A1-A3",
+      "source_record_name": "Baines Masonry All Products",
+      "source_url": "https://rebuilt.eco/product/d2b3c5a5-c936-4578-b666-081fea68c387",
+      "geography_code": "AU",
+      "gwp_indicator": "GWP-fossil",
+      "characterisation_method": "EN 15804+A2 GWP-fossil, as reported in the Rebuilt PCF (ISO 14067)",
+      "system_boundary": "cradle-to-gate",
+      "data_specificity": "manufacturer-average",
+      "declared_value": 160.02,
+      "declared_value_unit": "kgCO2e",
+      "declared_quantity": 1,
+      "declared_unit": "t",
+      "gwp_value": 0.16002,
+      "unit": "kg",
+      "normalisation_factor": 0.001,
+      "normalisation_note": "Declared per tonne; normalised to per kg.",
+      "status": "active",
+      "source_attributes": {
+        "pdf_page": 4,
+        "pdf_row": "Total upfront carbon (Fossil) (A1-A3)",
+        "pdf_value_index": 0,
+        "pdf_context": "Baines Masonry All Products",
+        "stage_rows_a1_a2_a3_kgco2e": {
+          "Fossil": [
+            "122.43",
+            "14.46",
+            "23.13"
+          ],
+          "Biogenic": [
+            "0.04",
+            "0.00",
+            "-15.90"
+          ],
+          "Luluc": [
+            "0.05",
+            "0.00",
+            "0.01"
+          ],
+          "Total": [
+            "122.51",
+            "14.46",
+            "7.24"
+          ]
+        },
+        "stage_note": "Per-stage results as printed in 'Carbon intensity by life cycle stage' (p. 5); the report gives no single A1-A3 GWP-total.",
+        "stage_pdf_page": 5
+      },
+      "modules": [
+        "A1",
+        "A2",
+        "A3"
+      ]
+    },
+    {
+      "id": "01a28273-3305-73d6-83cd-1f27ba65f25e",
+      "material_id": "masonry-concrete-block",
+      "product_id": "prd-national-masonry-2042unv",
+      "source_document_id": "01a28273-3302-7330-96f4-808718aebf38",
+      "source_record_id": "p. 4, row \"Total upfront carbon (Fossil) (A1-A3)\", A1-A3",
+      "source_record_name": "20.42UNV structural masonry block",
+      "source_url": "https://rebuilt.eco/product/da0bd81d-95f1-4faf-ae4b-2e3079e8e14b",
+      "geography_code": "AU",
+      "gwp_indicator": "GWP-fossil",
+      "characterisation_method": "EN 15804+A2 GWP-fossil, as reported in the Rebuilt PCF (ISO 14067)",
+      "system_boundary": "cradle-to-gate",
+      "data_specificity": "product",
+      "declared_value": 145.04,
+      "declared_value_unit": "kgCO2e",
+      "declared_quantity": 1,
+      "declared_unit": "t",
+      "gwp_value": 0.14504,
+      "unit": "kg",
+      "normalisation_factor": 0.001,
+      "normalisation_note": "Declared per tonne; normalised to per kg.",
+      "status": "active",
+      "source_attributes": {
+        "pdf_page": 4,
+        "pdf_row": "Total upfront carbon (Fossil) (A1-A3)",
+        "pdf_value_index": 0,
+        "pdf_context": "20.42UNV",
+        "stage_rows_a1_a2_a3_kgco2e": {
+          "Fossil": [
+            "107.80",
+            "8.96",
+            "28.27"
+          ],
+          "Biogenic": [
+            "0.05",
+            "0.00",
+            "-39.71"
+          ],
+          "Luluc": [
+            "< 0.01",
+            "0.00",
+            "0.03"
+          ],
+          "Total": [
+            "107.86",
+            "8.96",
+            "-11.41"
+          ]
+        },
+        "stage_note": "Per-stage results as printed in 'Carbon intensity by life cycle stage' (p. 4); the report gives no single A1-A3 GWP-total.",
+        "stage_pdf_page": 4
+      },
+      "modules": [
+        "A1",
+        "A2",
+        "A3"
+      ]
+    },
+    {
+      "id": "01a28273-3308-755e-8e62-269a814902b3",
+      "material_id": "masonry-concrete-block",
+      "product_id": "prd-bcp-grey-block",
+      "source_document_id": "01a28273-3305-73d6-83cd-1f28f07f509f",
+      "source_record_id": "p. 4, row \"Total upfront carbon (Fossil) (A1-A3)\", A1-A3",
+      "source_record_name": "Grey Block",
+      "source_url": "https://rebuilt.eco/product/61014625-685f-4d32-b448-1e89acf16c43",
+      "geography_code": "AU",
+      "gwp_indicator": "GWP-fossil",
+      "characterisation_method": "EN 15804+A2 GWP-fossil, as reported in the Rebuilt PCF (ISO 14067)",
+      "system_boundary": "cradle-to-gate",
+      "data_specificity": "product",
+      "declared_value": 0.14,
+      "declared_value_unit": "kgCO2e",
+      "declared_quantity": 1,
+      "declared_unit": "kg",
+      "gwp_value": 0.14,
+      "unit": "kg",
+      "normalisation_factor": 1,
+      "normalisation_note": null,
+      "status": "active",
+      "source_attributes": {
+        "pdf_page": 4,
+        "pdf_row": "Total upfront carbon (Fossil) (A1-A3)",
+        "pdf_value_index": 0,
+        "pdf_context": "Grey Block",
+        "stage_rows_a1_a2_a3_kgco2e": {
+          "Fossil": [
+            "0.11",
+            "0.02",
+            "0.02"
+          ],
+          "Biogenic": [
+            "< 0.01",
+            "0.00",
+            "-0.00"
+          ],
+          "Luluc": [
+            "< 0.01",
+            "0.00",
+            "< 0.01"
+          ],
+          "Total": [
+            "0.11",
+            "0.02",
+            "0.02"
+          ]
+        },
+        "stage_note": "Per-stage results as printed in 'Carbon intensity by life cycle stage' (p. 4); the report gives no single A1-A3 GWP-total.",
+        "stage_pdf_page": 4
+      },
+      "modules": [
+        "A1",
+        "A2",
+        "A3"
+      ]
+    },
+    {
+      "id": "01a28273-330b-76ed-a698-a9722c91d48a",
+      "material_id": "masonry-concrete-block",
+      "product_id": "prd-island-block-natural-grey",
+      "source_document_id": "01a28273-3308-755e-8e62-269bb2c08dd3",
+      "source_record_id": "p. 4, row \"Total upfront carbon (Fossil) (A1-A3)\", A1-A3",
+      "source_record_name": "Natural Grey Products (masonry block range)",
+      "source_url": "https://rebuilt.eco/product/834b1b9f-1112-4844-8ba4-d8816dfb9210",
+      "geography_code": "AU",
+      "gwp_indicator": "GWP-fossil",
+      "characterisation_method": "EN 15804+A2 GWP-fossil, as reported in the Rebuilt PCF (ISO 14067)",
+      "system_boundary": "cradle-to-gate",
+      "data_specificity": "manufacturer-average",
+      "declared_value": 104.15,
+      "declared_value_unit": "kgCO2e",
+      "declared_quantity": 1,
+      "declared_unit": "t",
+      "gwp_value": 0.10415,
+      "unit": "kg",
+      "normalisation_factor": 0.001,
+      "normalisation_note": "Declared per tonne; normalised to per kg.",
+      "status": "active",
+      "source_attributes": {
+        "pdf_page": 4,
+        "pdf_row": "Total upfront carbon (Fossil) (A1-A3)",
+        "pdf_value_index": 0,
+        "pdf_context": "Natural Grey Products",
+        "stage_rows_a1_a2_a3_kgco2e": {
+          "Fossil": [
+            "88.05",
+            "4.09",
+            "12.01"
+          ],
+          "Biogenic": [
+            "0.04",
+            "0.00",
+            "-0.94"
+          ],
+          "Luluc": [
+            "< 0.01",
+            "0.00",
+            "< 0.01"
+          ],
+          "Total": [
+            "88.09",
+            "4.09",
+            "11.07"
+          ]
+        },
+        "stage_note": "Per-stage results as printed in 'Carbon intensity by life cycle stage' (p. 4); the report gives no single A1-A3 GWP-total.",
+        "stage_pdf_page": 4
+      },
+      "modules": [
+        "A1",
+        "A2",
+        "A3"
+      ]
+    },
+    {
+      "id": "01a28273-330f-744f-8ccf-d26f9451caa4",
+      "material_id": "masonry-concrete-block",
+      "product_id": "prd-midland-recycled-blokstone",
+      "source_document_id": "01a28273-330b-76ed-a698-a973e089f74f",
+      "source_record_id": "p. 4, row \"Total upfront carbon (Fossil) (A1-A3)\", A1-A3",
+      "source_record_name": "Recycled Blokstone",
+      "source_url": "https://rebuilt.eco/product/015dd9d4-a55d-4895-8e7f-f54ac89d92cc",
+      "geography_code": "AU",
+      "gwp_indicator": "GWP-fossil",
+      "characterisation_method": "EN 15804+A2 GWP-fossil, as reported in the Rebuilt PCF (ISO 14067)",
+      "system_boundary": "cradle-to-gate",
+      "data_specificity": "product",
+      "declared_value": 100.92,
+      "declared_value_unit": "kgCO2e",
+      "declared_quantity": 1,
+      "declared_unit": "t",
+      "gwp_value": 0.10092,
+      "unit": "kg",
+      "normalisation_factor": 0.001,
+      "normalisation_note": "Declared per tonne; normalised to per kg.",
+      "status": "active",
+      "source_attributes": {
+        "pdf_page": 4,
+        "pdf_row": "Total upfront carbon (Fossil) (A1-A3)",
+        "pdf_value_index": 0,
+        "pdf_context": "Recycled Blokstone",
+        "stage_rows_a1_a2_a3_kgco2e": {
+          "Fossil": [
+            "93.97",
+            "3.57",
+            "3.38"
+          ],
+          "Biogenic": [
+            "1.26",
+            "0.00",
+            "-0.00"
+          ],
+          "Luluc": [
+            "0.02",
+            "0.00",
+            "< 0.01"
+          ],
+          "Total": [
+            "95.25",
+            "3.57",
+            "3.38"
+          ]
+        },
+        "stage_note": "Per-stage results as printed in 'Carbon intensity by life cycle stage' (p. 4); the report gives no single A1-A3 GWP-total.",
+        "stage_pdf_page": 4
+      },
+      "modules": [
+        "A1",
+        "A2",
+        "A3"
+      ]
+    },
+    {
+      "id": "01a28273-3312-75ea-b844-6e51c76b8bc2",
+      "material_id": "masonry-concrete-block",
+      "product_id": "prd-cowra-full-factory",
+      "source_document_id": "01a28273-330f-744f-8ccf-d2704312eca3",
+      "source_record_id": "p. 4, row \"Total upfront carbon (Fossil) (A1-A3)\", A1-A3",
+      "source_record_name": "Cowra Concrete Products - Bricks, Blocks, Pavers, Retaining Walls (full factory)",
+      "source_url": "https://rebuilt.eco/product/587c9b89-f90c-4f46-b165-c6f039857095",
+      "geography_code": "AU",
+      "gwp_indicator": "GWP-fossil",
+      "characterisation_method": "EN 15804+A2 GWP-fossil, as reported in the Rebuilt PCF (ISO 14067)",
+      "system_boundary": "cradle-to-gate",
+      "data_specificity": "manufacturer-average",
+      "declared_value": 203.43,
+      "declared_value_unit": "kgCO2e",
+      "declared_quantity": 1,
+      "declared_unit": "t",
+      "gwp_value": 0.20343,
+      "unit": "kg",
+      "normalisation_factor": 0.001,
+      "normalisation_note": "Declared per tonne; normalised to per kg.",
+      "status": "active",
+      "source_attributes": {
+        "pdf_page": 4,
+        "pdf_row": "Total upfront carbon (Fossil) (A1-A3)",
+        "pdf_value_index": 0,
+        "pdf_context": "Cowra Concrete Products - Bricks, Blocks",
+        "stage_rows_a1_a2_a3_kgco2e": {
+          "Fossil": [
+            "174.96",
+            "10.76",
+            "17.70"
+          ],
+          "Biogenic": [
+            "0.90",
+            "0.00",
+            "-1.04"
+          ],
+          "Luluc": [
+            "0.13",
+            "0.00",
+            "< 0.01"
+          ],
+          "Total": [
+            "175.99",
+            "10.76",
+            "16.67"
+          ]
+        },
+        "stage_note": "Per-stage results as printed in 'Carbon intensity by life cycle stage' (p. 4); the report gives no single A1-A3 GWP-total.",
+        "stage_pdf_page": 4
+      },
+      "modules": [
+        "A1",
+        "A2",
+        "A3"
+      ]
+    },
+    {
+      "id": "01a28273-3315-7558-926a-eac75d8bddb9",
+      "material_id": "timber-lvl",
+      "product_id": "prd-crafted-hardwoods-blackbutt",
+      "source_document_id": "01a28273-3312-75ea-b844-6e52b2814338",
+      "source_record_id": "p. 4, row \"Total upfront carbon (Fossil) (A1-A3)\", A1-A3",
+      "source_record_name": "Crafted Hardwoods Blackbutt",
+      "source_url": "https://rebuilt.eco/product/0741e9e9-e109-48ca-a50f-6dcf0a58f805",
+      "geography_code": "AU",
+      "gwp_indicator": "GWP-fossil",
+      "characterisation_method": "EN 15804+A2 GWP-fossil, as reported in the Rebuilt PCF (ISO 14067)",
+      "system_boundary": "cradle-to-gate",
+      "data_specificity": "product",
+      "declared_value": 471.6,
+      "declared_value_unit": "kgCO2e",
+      "declared_quantity": 1,
+      "declared_unit": "m3",
+      "gwp_value": 471.6,
+      "unit": "m3",
+      "normalisation_factor": 1,
+      "normalisation_note": null,
+      "status": "active",
+      "source_attributes": {
+        "pdf_page": 4,
+        "pdf_row": "Total upfront carbon (Fossil) (A1-A3)",
+        "pdf_value_index": 0,
+        "pdf_context": "Crafted Hardwoods Blackbutt",
+        "stage_rows_a1_a2_a3_kgco2e": {
+          "Fossil": [
+            "298.80",
+            "139.51",
+            "33.28"
+          ],
+          "Biogenic": [
+            "-2,091.49",
+            "0.00",
+            "426.38"
+          ],
+          "Luluc": [
+            "< 0.01",
+            "0.00",
+            "< 0.01"
+          ],
+          "Total": [
+            "-1,792.68",
+            "139.51",
+            "459.66"
+          ]
+        },
+        "stage_note": "Per-stage results as printed in 'Carbon intensity by life cycle stage' (p. 4); the report gives no single A1-A3 GWP-total.",
+        "stage_pdf_page": 4
+      },
+      "modules": [
+        "A1",
+        "A2",
+        "A3"
+      ]
     }
   ],
   "verification": [
@@ -10936,6 +11917,106 @@
       "checked_by": "Claude (AI assistant), second pass: the cited page re-read from the PDF by scripts/verify_epds.py (context, row label, A1-A3 position) and compared with the declared value, the normalised value and any AR5 value",
       "checked_on": "2026-12-17",
       "checked_against": "S-P-02052 PDF (SHA-256 c0c9617078a4e586…), p. 97, row \"GWP-GHG36 kg\"",
+      "result": "match",
+      "notes": null
+    },
+    {
+      "coefficient_id": "01a28273-32fb-7399-9d31-3828bac3a193",
+      "transcribed_by": "Claude (AI assistant), first pass: values read from a text dump (pdftotext -raw) of the Rebuilt PCF report",
+      "transcribed_on": "2026-12-17",
+      "checked_by": "Claude (AI assistant), second pass: the cited pages re-read from the PDF by scripts/verify_pcfs.py (headline value and unit, per-stage table, dates, PCR, owner) and compared with the record",
+      "checked_on": "2026-12-17",
+      "checked_against": "rebuilt-pcf-a7027aea-ada6-4bd6-92f0-709bfea5a2e8 PDF (SHA-256 0a2bf36b9742e366…), p. 4 headline and p. 4 stage table",
+      "result": "match",
+      "notes": null
+    },
+    {
+      "coefficient_id": "01a28273-32fd-700f-9c27-ba7af8190a76",
+      "transcribed_by": "Claude (AI assistant), first pass: values read from a text dump (pdftotext -raw) of the Rebuilt PCF report",
+      "transcribed_on": "2026-12-17",
+      "checked_by": "Claude (AI assistant), second pass: the cited pages re-read from the PDF by scripts/verify_pcfs.py (headline value and unit, per-stage table, dates, PCR, owner) and compared with the record",
+      "checked_on": "2026-12-17",
+      "checked_against": "rebuilt-pcf-065de6c9-9717-4365-b4c2-6d25f60e16f9 PDF (SHA-256 276685372d1a1c64…), p. 4 headline and p. 4 stage table",
+      "result": "match",
+      "notes": null
+    },
+    {
+      "coefficient_id": "01a28273-3300-73d6-b656-5667809487e2",
+      "transcribed_by": "Claude (AI assistant), first pass: values read from a text dump (pdftotext -raw) of the Rebuilt PCF report",
+      "transcribed_on": "2026-12-17",
+      "checked_by": "Claude (AI assistant), second pass: the cited pages re-read from the PDF by scripts/verify_pcfs.py (headline value and unit, per-stage table, dates, PCR, owner) and compared with the record",
+      "checked_on": "2026-12-17",
+      "checked_against": "rebuilt-pcf-75d7ce39-888b-452b-93e3-3c4bf91fb2e2 PDF (SHA-256 b7b82c228a40438e…), p. 4 headline and p. 4 stage table",
+      "result": "match",
+      "notes": null
+    },
+    {
+      "coefficient_id": "01a28273-3302-7330-96f4-80867e4b79ab",
+      "transcribed_by": "Claude (AI assistant), first pass: values read from a text dump (pdftotext -raw) of the Rebuilt PCF report",
+      "transcribed_on": "2026-12-17",
+      "checked_by": "Claude (AI assistant), second pass: the cited pages re-read from the PDF by scripts/verify_pcfs.py (headline value and unit, per-stage table, dates, PCR, owner) and compared with the record",
+      "checked_on": "2026-12-17",
+      "checked_against": "rebuilt-pcf-2eed9007-7c04-48bd-a28f-5b6e44316d51 PDF (SHA-256 dd06271e8632e118…), p. 4 headline and p. 5 stage table",
+      "result": "match",
+      "notes": null
+    },
+    {
+      "coefficient_id": "01a28273-3305-73d6-83cd-1f27ba65f25e",
+      "transcribed_by": "Claude (AI assistant), first pass: values read from a text dump (pdftotext -raw) of the Rebuilt PCF report",
+      "transcribed_on": "2026-12-17",
+      "checked_by": "Claude (AI assistant), second pass: the cited pages re-read from the PDF by scripts/verify_pcfs.py (headline value and unit, per-stage table, dates, PCR, owner) and compared with the record",
+      "checked_on": "2026-12-17",
+      "checked_against": "rebuilt-pcf-5ea465ab-2de5-42c4-9db6-eb6014b0a19f PDF (SHA-256 1c91811e7e4ef7a4…), p. 4 headline and p. 4 stage table",
+      "result": "match",
+      "notes": null
+    },
+    {
+      "coefficient_id": "01a28273-3308-755e-8e62-269a814902b3",
+      "transcribed_by": "Claude (AI assistant), first pass: values read from a text dump (pdftotext -raw) of the Rebuilt PCF report",
+      "transcribed_on": "2026-12-17",
+      "checked_by": "Claude (AI assistant), second pass: the cited pages re-read from the PDF by scripts/verify_pcfs.py (headline value and unit, per-stage table, dates, PCR, owner) and compared with the record",
+      "checked_on": "2026-12-17",
+      "checked_against": "rebuilt-pcf-c904236d-f076-4ac3-936a-9235eb7eed62 PDF (SHA-256 d3d1a9e9a0ba3295…), p. 4 headline and p. 4 stage table",
+      "result": "match",
+      "notes": null
+    },
+    {
+      "coefficient_id": "01a28273-330b-76ed-a698-a9722c91d48a",
+      "transcribed_by": "Claude (AI assistant), first pass: values read from a text dump (pdftotext -raw) of the Rebuilt PCF report",
+      "transcribed_on": "2026-12-17",
+      "checked_by": "Claude (AI assistant), second pass: the cited pages re-read from the PDF by scripts/verify_pcfs.py (headline value and unit, per-stage table, dates, PCR, owner) and compared with the record",
+      "checked_on": "2026-12-17",
+      "checked_against": "rebuilt-pcf-9e674b5b-648b-49af-bee8-97a94fe871b4 PDF (SHA-256 d8ea8ff491d617de…), p. 4 headline and p. 4 stage table",
+      "result": "match",
+      "notes": null
+    },
+    {
+      "coefficient_id": "01a28273-330f-744f-8ccf-d26f9451caa4",
+      "transcribed_by": "Claude (AI assistant), first pass: values read from a text dump (pdftotext -raw) of the Rebuilt PCF report",
+      "transcribed_on": "2026-12-17",
+      "checked_by": "Claude (AI assistant), second pass: the cited pages re-read from the PDF by scripts/verify_pcfs.py (headline value and unit, per-stage table, dates, PCR, owner) and compared with the record",
+      "checked_on": "2026-12-17",
+      "checked_against": "rebuilt-pcf-433378e9-6c5f-4e97-95d7-33fe3b2a2c19 PDF (SHA-256 49a092dab11415ff…), p. 4 headline and p. 4 stage table",
+      "result": "match",
+      "notes": null
+    },
+    {
+      "coefficient_id": "01a28273-3312-75ea-b844-6e51c76b8bc2",
+      "transcribed_by": "Claude (AI assistant), first pass: values read from a text dump (pdftotext -raw) of the Rebuilt PCF report",
+      "transcribed_on": "2026-12-17",
+      "checked_by": "Claude (AI assistant), second pass: the cited pages re-read from the PDF by scripts/verify_pcfs.py (headline value and unit, per-stage table, dates, PCR, owner) and compared with the record",
+      "checked_on": "2026-12-17",
+      "checked_against": "rebuilt-pcf-f808b5a4-f2e9-41e6-8c66-548c2f4dff63 PDF (SHA-256 1abf9b8cd9f5619b…), p. 4 headline and p. 4 stage table",
+      "result": "match",
+      "notes": null
+    },
+    {
+      "coefficient_id": "01a28273-3315-7558-926a-eac75d8bddb9",
+      "transcribed_by": "Claude (AI assistant), first pass: values read from a text dump (pdftotext -raw) of the Rebuilt PCF report",
+      "transcribed_on": "2026-12-17",
+      "checked_by": "Claude (AI assistant), second pass: the cited pages re-read from the PDF by scripts/verify_pcfs.py (headline value and unit, per-stage table, dates, PCR, owner) and compared with the record",
+      "checked_on": "2026-12-17",
+      "checked_against": "rebuilt-pcf-625935ea-9aee-410f-870d-56f217781bec PDF (SHA-256 a026e5f042cd3103…), p. 4 headline and p. 4 stage table",
       "result": "match",
       "notes": null
     }

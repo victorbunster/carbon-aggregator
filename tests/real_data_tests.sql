@@ -8,8 +8,9 @@
 -- General checks hold for any version of the real dataset. Spot checks use
 -- values from the NABERS National Material Emission Factors Database v2026.3
 -- ("Default (uncertainty adjusted)" column), the AusLCI V48 carbon emission
--- factors and 15 EPD Australasia EPDs; update them when those releases are
--- superseded or the EPDs expire. Changes made here are rolled back.
+-- factors, 15 EPD Australasia EPDs and 10 Rebuilt PCFs; update them when those
+-- releases are superseded or the EPDs and PCFs expire. Changes made here are
+-- rolled back.
 
 BEGIN;
 
@@ -124,6 +125,28 @@ PERFORM pg_temp.expect_eq('EPD: an expired EPD is not selected (COLORBOND, valid
           || (pg_temp.factor('steel-sheet-painted', on_date => DATE '2028-03-21') -> 'selected' ->> 'source_type')$q$, '2 NABERS');
 PERFORM pg_temp.expect_eq('EPD: the EPD Australasia attribution is returned',
   $q$SELECT pg_temp.factor('fibre-cement-board') -> 'selected' ->> 'attribution'$q$, 'Source: EPD Australasia (epd-australasia.com)');
+
+-- ---------------------------------------------------------------------------
+-- Rebuilt PCF spot checks
+
+PERFORM pg_temp.expect_eq('PCF: 10 Rebuilt reports, 10 products, GWP-fossil only',
+  $q$SELECT count(DISTINCT source_identifier)::text || ' / ' || count(DISTINCT product_id)::text || ' / '
+          || string_agg(DISTINCT gwp_indicator, ',') || ' / ' || min(source_type)
+     FROM api_v1.datasets WHERE data_source_id = 'rebuilt'$q$, '10 / 10 / GWP-fossil / PCF');
+PERFORM pg_temp.expect_eq('PCF: clay brick GWP-fossil resolves to the highest of three PCFs (Krause Emperor, 343.67 per tonne)',
+  $q$SELECT (pg_temp.factor('masonry-clay-brick', 'GWP-fossil') -> 'selected' ->> 'gwp_value') || ' / '
+          || (pg_temp.factor('masonry-clay-brick', 'GWP-fossil', unit => 't') -> 'selected' ->> 'gwp_value')$q$, '0.34367 / 343.67');
+PERFORM pg_temp.expect_eq('PCF: the designer can choose another block (BCP Grey Block, 0.14 per kg as published)',
+  $q$SELECT api_v1.material_factor('masonry-concrete-block', 'AU-NSW', DATE '2026-12-31', 'GWP-fossil',
+                                   product_id => 'prd-bcp-grey-block') -> 'selected' ->> 'gwp_value'$q$, '0.14');
+PERFORM pg_temp.expect_eq('PCF: a GWP-GHG request is still answered by the EPDs, not the fossil-only PCFs',
+  $q$SELECT pg_temp.factor('masonry-clay-brick') -> 'selected' ->> 'source_type'$q$, 'EPD');
+PERFORM pg_temp.expect_eq('PCF: per m3 value used as published (Crafted Hardwoods Blackbutt, LVL, 471.6)',
+  $q$SELECT pg_temp.factor('timber-lvl', 'GWP-fossil') -> 'selected' ->> 'gwp_value'$q$, '471.6');
+PERFORM pg_temp.expect_eq('PCF: the Rebuilt attribution and product page are returned',
+  $q$SELECT (pg_temp.factor('timber-lvl', 'GWP-fossil') -> 'selected' ->> 'attribution') || ' / '
+          || (pg_temp.factor('timber-lvl', 'GWP-fossil') -> 'selected' ->> 'source_url')$q$,
+  'Source: Rebuilt (rebuilt.eco), verified Product Carbon Footprint / https://rebuilt.eco/product/0741e9e9-e109-48ca-a50f-6dcf0a58f805');
 
 END
 $tests$;

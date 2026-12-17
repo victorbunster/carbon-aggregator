@@ -2,7 +2,7 @@
 
 `registry.json` is the registry's curated **real** data: values transcribed by hand from published sources. It has the same structure as the illustrative [sample_data/sample_registry.json](../sample_data/sample_registry.json), plus a `verification` record. It is loaded only into production ([docs/production.md](../docs/production.md)), never mixed with the sample.
 
-> **Status (17 December 2026): 219 coefficients for 61 materials**, transcribed and checked twice: 46 from the NABERS National Material Emission Factors Database v2026.3, 141 from the AusLCI V48 carbon emission factors (47 processes, three indicators each; 43 of them from the full-precision construction spreadsheet) and 32 from 15 EPDs published through EPD Australasia (16 products from 13 manufacturers). All five sources are `allowed`. See the [source register](../docs/licensing/source-register.md).
+> **Status (17 December 2026): 229 coefficients for 61 materials**, transcribed and checked twice: 46 from the NABERS National Material Emission Factors Database v2026.3, 141 from the AusLCI V48 carbon emission factors (47 processes, three indicators each; 43 of them from the full-precision construction spreadsheet), 32 from 15 EPDs published through EPD Australasia (16 products from 13 manufacturers) and 10 from product carbon footprints (PCFs) verified and published by Rebuilt. All six sources are `allowed`. See the [source register](../docs/licensing/source-register.md).
 
 ## NABERS NMEF v2026.3
 
@@ -74,6 +74,35 @@
 - **Selection:** under rule 1.1, an applicable EPD outranks NABERS and AusLCI for the same material and indicator, so these EPDs become the default factor for their materials where their geography applies. Where there are several, the default is the highest value; a designer can choose another product.
 
 **How it was checked.** Pass one: values read from a text dump (`pdftotext -raw`) of each PDF, which keeps each row label with its own numbers. Pass two: [scripts/verify_epds.py](../scripts/verify_epds.py) refuses a file whose SHA-256 differs from the one recorded, checks the registration number and expiry date in the PDF, and for each value re-reads the cited page, checks that the cited context is on it, finds the row label and takes the A1-A3 number at the cited position; it compares that with `declared_value`, `gwp_value` and any AR5 value (all 32 match; it caught five planted errors in a copy). Both passes were done by Claude (an AI assistant), as recorded in `verification`.
+
+## Rebuilt PCFs: first sample of 10
+
+**What was transcribed.** Product carbon footprints prepared by the manufacturer in Rebuilt's tool to ISO 14067, verified by Rebuilt's LCA reviewers (ISO 14064-3, limited assurance) and published on the public [Rebuilt marketplace](https://rebuilt.eco/products). The reports were downloaded on 17 December 2026; their file names and SHA-256 hashes are in each source document's `source_attributes`, and the files are not kept in the repository. A scan of the concrete, steel, timber, insulation, wall, roofing and glazing categories found Rebuilt's verified PCFs to be mostly masonry, so the sample is too:
+
+| Material | Manufacturer | Product | GWP-fossil, A1-A3 |
+|---|---|---|---|
+| Clay brick | Littlehampton Clay Bricks and Pavers (SA) | Bricks and pavers, plant average | 38.41 kgCO₂e/t |
+| Clay brick | Selkirk (VIC) | Rebellion Red clay brick | 196.80 kgCO₂e/t |
+| Clay brick | Krause Bricks (VIC) | Emperor brick | 343.67 kgCO₂e/t |
+| Concrete block | Baines Masonry Blocks (NSW) | All products, average | 160.02 kgCO₂e/t |
+| Concrete block | National Masonry (VIC) | 20.42UNV structural block | 145.04 kgCO₂e/t |
+| Concrete block | BCP Building Products (NSW) | Grey Block | 0.14 kgCO₂e/kg |
+| Concrete block | Island Block & Paving (WA, as stated) | Natural Grey block range | 104.15 kgCO₂e/t |
+| Concrete block | Midland Brick (WA) | Recycled Blokstone | 100.92 kgCO₂e/t |
+| Concrete block | Cowra Concrete Products (NSW) | Full-factory average | 203.43 kgCO₂e/t |
+| LVL | Crafted Hardwoods (SA) | Blackbutt engineered hardwood | 471.60 kgCO₂e/m³ |
+
+**Left out.** Novus Precast "Aptus Systems" is a steel coupler for precast elements, not a concrete product. Natural Brick "Lutyens" is an unfired brick of cement, sand, fly ash and wood chip, which is not a clay brick. Marketplace listings backed by an EPD rather than a Rebuilt PCF (for example Capral, OneSteel and BGC) are not PCFs.
+
+**Mapping decisions.**
+
+- **One coefficient per product, `GWP-fossil`.** The report's headline result is "Total upfront carbon (Fossil) (A1-A3)", which is what is transcribed. The report gives the fossil, biogenic, land-use and total results per stage (A1, A2, A3) but no single A1-A3 `GWP-total`, so the per-stage rows are kept as printed in `source_attributes` and no total is derived. As a result these PCFs are candidates only for `GWP-fossil` requests; `GWP-GHG` and `GWP-total` requests are still answered by the EPDs, NABERS and AusLCI.
+- **Geography `AU`:** the reports' scope is "production in Australia" or not stated; the plant is kept in `source_attributes`.
+- **Specificity:** `product` for a single product; `manufacturer-average` for plant, range or full-factory averages (Littlehampton, Baines, Island Block, Cowra).
+- **Crafted Hardwoods Blackbutt** is made of veneers bonded into billets and is mapped to LVL, the closest registry material.
+- **Identifiers:** Rebuilt reports carry no registration number, so `external_id` is the report's file id and `version` is the publication date. Each value links to its Rebuilt product page.
+
+**How it was checked.** Pass one: values read from a text dump (`pdftotext -raw`) of each report. Pass two: [scripts/verify_pcfs.py](../scripts/verify_pcfs.py) refuses a file whose SHA-256 differs from the one recorded, checks the product, declaration owner, PCR, publication and expiry dates in the PDF, and re-reads the headline value with its declared unit and the per-stage table; it also checks that `gwp_value` follows from `declared_value` (all 10 match; it caught five planted errors in a copy). Both passes were done by Claude (an AI assistant), as recorded in `verification`.
 
 ## Rules
 

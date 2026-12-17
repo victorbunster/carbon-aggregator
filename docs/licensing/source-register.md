@@ -25,6 +25,7 @@ Carbon Aggregator is an **aggregator**. EPDs, PCFs, the NABERS emission factors 
 | [EPDs published through EPD Australasia](#3-epd-australasia-and-individual-epds) | EPD | **allowed** | Yes | Source: EPD Australasia (epd-australasia.com) |
 | [EPD International (International EPD System) library](#4-epd-international-and-other-epd-programmes) | EPD | **allowed** | Yes | Source: The International EPD System (www.environdec.com) |
 | [Other EPD programmes with Australian products](#4-epd-international-and-other-epd-programmes) | EPD | **allowed** | Yes | Per programme |
+| [Rebuilt verified PCFs](#5-manufacturer-product-carbon-footprints-pcfs) | PCF | **allowed** | Yes | Source: Rebuilt (rebuilt.eco), verified Product Carbon Footprint |
 | [Manufacturer product carbon footprints](#5-manufacturer-product-carbon-footprints-pcfs) | PCF | **allowed** | Yes | Per manufacturer, where requested |
 | [Generic (custom) factors](#6-generic-custom-factors) | Custom | **allowed** | Yes | Carbon Aggregator, CC BY 4.0 |
 
@@ -128,6 +129,21 @@ Other EPD programmes that publish Australian products (for example Global GreenT
 
 A manufacturer that asks for its values not to be served is reclassified **restricted**.
 
+### Rebuilt
+
+| | |
+|---|---|
+| Publisher | EcoMarket Data Pty Ltd, trading as Rebuilt; each PCF is owned by its declaration owner (the manufacturer) |
+| Data | PCFs prepared in Rebuilt's tool to ISO 14067, verified by Rebuilt (ISO 14064-3, limited assurance) and listed on the public marketplace at [rebuilt.eco/products](https://rebuilt.eco/products), each with a downloadable report |
+| Reviewed | 17 December 2026 |
+| Terms found | [Terms of Use](https://rebuilt.eco/terms-of-use) (last updated 18 February 2026) |
+| Values | The short report of every verified PCF is published on the marketplace (cl. 12). Declaration owners keep ownership of their data (cl. 9). The platform, its databases and content stay Rebuilt's or its licensors', and must not be copied, reproduced, republished or distributed without written permission (cl. 16). Connecting tools should take note of this for their own use. |
+| Documents | The registry links to each report and product page and does not host copies. |
+| Automated access | No clause on automated access was found. Rebuilt offers an MCP server in early access. Ingestion (stage 6) should use a route Rebuilt provides. |
+| Classification | **allowed** |
+
+A first sample of 10 PCFs is in the [real dataset](../../real_data/README.md#rebuilt-pcfs-first-sample-of-10). The reports were downloaded once, at the user's request.
+
 ## 6. Generic (custom) factors
 
 Custom factors are the registry's own generic values, used only as a last resort. They are the project's own work (CC BY 4.0), derived from sources in the hierarchy above. Each custom factor records what it is derived from in its source document and notes.
@@ -159,8 +175,9 @@ Reclassifying a source is a one-row change to `data_source` in a migration or th
 ## Next steps
 
 1. Extend the EPD sample (glass, CLT, insulation, more concrete regions) and decide how to keep EPD values current: EPD International's Downstream API (needs approval) or ECO Platform data services.
-2. AusLCI: replace the four browse-table processes (clinker, silica fume, poles) with values from the general V48 spreadsheet.
-3. Stage 6 ingestion uses only the access routes each publisher permits (§3 and §4).
+2. PCFs: extend beyond masonry as more Rebuilt PCFs are published, and ask Rebuilt about a supported data route (API or MCP).
+3. AusLCI: replace the four browse-table processes (clinker, silica fume, poles) with values from the general V48 spreadsheet.
+4. Stage 6 ingestion uses only the access routes each publisher permits (§3, §4 and §5).
 
 ## Change log
 
@@ -173,3 +190,4 @@ Reclassifying a source is a one-row change to `data_source` in a migration or th
 | 2026-12-17 | AusLCI reclassified **allowed** under the project's position; draft request to ALCAS withdrawn. 46 AusLCI V48 processes (138 coefficients) added from the public browse table. |
 | 2026-12-17 | AusLCI V48 construction spreadsheet read (no licence statement in the file): 42 processes replaced with full-precision values and recycled aggregate added. |
 | 2026-12-17 | 15 EPDs from EPD Australasia added (16 products, 32 coefficients), checked against the PDFs. |
+| 2026-12-17 | Rebuilt terms reviewed; `rebuilt` data source added (**allowed**). 10 Rebuilt PCFs added (GWP-fossil), checked against the reports. |

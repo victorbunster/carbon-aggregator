@@ -9,7 +9,7 @@ The registry runs in two kinds of environment, built from the same migrations bu
 
 **The sample seed never goes into production, and the real dataset never goes into a database holding sample data.** `supabase/real_data.sql` refuses to run on a database that contains the sample, and CI checks both builds.
 
-> **Current state (17 December 2026):** the real dataset holds 219 coefficients for 61 materials: 46 NABERS v2026.3 default factors (`GWP-GHG`), 47 AusLCI V48 processes, each as `GWP-GHG`, `GWP-total` and `GWP-fossil`, and 16 products from 15 EPD Australasia EPDs, each as `GWP-GHG` and `GWP-total` ([real_data/](../real_data/README.md)).
+> **Current state (17 December 2026):** the real dataset holds 229 coefficients for 61 materials: 46 NABERS v2026.3 default factors (`GWP-GHG`), 47 AusLCI V48 processes, each as `GWP-GHG`, `GWP-total` and `GWP-fossil`, 16 products from 15 EPD Australasia EPDs, each as `GWP-GHG` and `GWP-total`, and 10 Rebuilt PCFs (`GWP-fossil`) ([real_data/](../real_data/README.md)).
 
 ## Build a hosted production project
 
