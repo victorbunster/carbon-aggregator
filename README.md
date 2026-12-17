@@ -4,7 +4,7 @@ An open-source registry of **embodied carbon coefficients for Australian constru
 
 Carbon Aggregator collects Global Warming Potential (GWP) figures for construction materials and products from several sources. It keeps each figure separate, together with its provenance, and puts them in one consistent structure. The aggregator focuses on **process-based LCA** data: product EPDs, manufacturer PCFs, the NABERS national emission factors, AusLCI and generic (custom) factors. Other applications, such as architectural carbon calculators and BIM tools, can then use the data programmatically.
 
-> **Project status: licensing and first real data (Stage 5).** The registry is a Supabase (PostgreSQL) database built entirely from SQL migrations. It chooses a coefficient for a project with documented, explainable rules, and serves everything through a read-only, versioned REST API, with each value's source terms and attribution. The data sources have been reviewed and classified, and the first real dataset holds 187 coefficients from NABERS and AusLCI. The demo runs on illustrative sample data. There is no ingestion pipeline yet.
+> **Project status: licensing and first real data (Stage 5).** The registry is a Supabase (PostgreSQL) database built entirely from SQL migrations. It chooses a coefficient for a project with documented, explainable rules, and serves everything through a read-only, versioned REST API, with each value's source terms and attribution. The data sources have been reviewed and classified, and the first real dataset holds 219 coefficients from NABERS, AusLCI and 15 EPDs. The demo runs on illustrative sample data. There is no ingestion pipeline yet.
 
 **▶ [Try the interactive demo](https://victorbunster.github.io/carbon-aggregator/demo/)**. It builds the database from the real migrations and seed, in PostgreSQL running inside your browser. You can set a project's location and date, see which dataset the selection engine picks and why, choose a specific product instead, try a simple carbon calculator and run SQL queries. Nothing needs to be installed.
 
@@ -55,6 +55,7 @@ carbon_aggregator/
 │   ├── build_real_data_sql.py   Builds the real-data import from real_data/registry.json
 │   ├── verify_nabers_nmef.py    Checks the NABERS records against the NABERS file
 │   ├── verify_auslci_spreadsheet.py  Checks the AusLCI records against the AusLCI spreadsheet
+│   ├── verify_epds.py           Checks the EPD records against the EPD PDFs
 │   └── verify_auslci_browse.py  Checks the remaining AusLCI records against the AusLCI website
 ├── supabase/                  The database (see supabase/README.md)
 │   ├── config.toml            Supabase CLI settings (exposes the api_v1 schema)
@@ -234,7 +235,7 @@ These are the main ones. The full list is in [docs/data-model.md §9](docs/data-
 - [x] **2. Database.** Supabase / PostgreSQL built from migrations, with an illustrative sample dataset, a read-only public API and automated tests ([supabase/](supabase/README.md)).
 - [x] **3. Selection engine.** Apply the EPD → PCF → NABERS → AusLCI → custom priority order, with compatibility checks for GWP indicator, life-cycle modules, unit, validity date and geography. By default it picks the most conservative of equally ranked values; a designer can choose a specific product (EPD or PCF) instead. Every choice is explained ([docs/selection-rules.md](docs/selection-rules.md)).
 - [x] **4. API.** A stable, versioned API for calculators and BIM tools: search materials, list all of a material's datasets and product options, and get the selected coefficient ([docs/api.md](docs/api.md)).
-- [x] **5. Licensing and first real data.** Review and classification of each source ([register](docs/licensing/source-register.md)), publication rules enforced in the database and API, and a first real dataset: 46 NABERS national emission factors and 47 AusLCI construction processes (187 coefficients), each checked twice against the source ([real_data/](real_data/README.md)).
+- [x] **5. Licensing and first real data.** Review and classification of each source ([register](docs/licensing/source-register.md)), publication rules enforced in the database and API, and a first real dataset: 46 NABERS national emission factors, 47 AusLCI construction processes and 15 EPDs from EPD Australasia (219 coefficients), each checked twice against the source ([real_data/](real_data/README.md)).
 - [ ] **6. Ingestion.** Python connectors (NABERS, AusLCI, EPDs, PCFs, custom fallback) that write to a private staging area with validation, duplicate detection and an approval step before anything is published.
 - [ ] **7. Administration and maintenance.** Maintainer sign-in, a simple review page, corrections that never overwrite history, scheduled imports with monitoring and expiry alerts, data-quality reports, and mappings to Uniclass, NATSPEC and IFC.
 

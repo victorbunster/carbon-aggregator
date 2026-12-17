@@ -98,6 +98,8 @@ The registry never implies ALCAS endorsement. 47 construction processes are in t
 | Automated access | Use of the website with automated scripting tools is prohibited (cl. 2.3.6). The guideline says API access is possible where both EPD Australasia's and EPD International's terms are respected. Ingestion (stage 6) must use a permitted route. |
 | Classification | **allowed** |
 
+A first sample of 15 EPDs (16 products) is in the [real dataset](../../real_data/README.md#epd-australasia-first-sample-of-15-epds). The PDFs were downloaded once, at the user's request, one at a time; the registry records their URLs and hashes and does not host them.
+
 ## 4. EPD International and other EPD programmes
 
 | | |
@@ -156,7 +158,7 @@ Reclassifying a source is a one-row change to `data_source` in a migration or th
 
 ## Next steps
 
-1. Add EPD values for the main material categories (the NABERS v2026.3 factors are in the real dataset).
+1. Extend the EPD sample (glass, CLT, insulation, more concrete regions) and decide how to keep EPD values current: EPD International's Downstream API (needs approval) or ECO Platform data services.
 2. AusLCI: replace the four browse-table processes (clinker, silica fume, poles) with values from the general V48 spreadsheet.
 3. Stage 6 ingestion uses only the access routes each publisher permits (§3 and §4).
 
@@ -170,3 +172,4 @@ Reclassifying a source is a one-row change to `data_source` in a migration or th
 | 2026-12-17 | Project position recorded: the registry is an aggregator of process-based LCA data. EPDs (EPD Australasia, EPD International, other programmes), PCFs and NABERS reclassified **allowed**; use of values downstream rests with connecting tools. AusLCI stays unknown. Permission drafts for NABERS, EPD owners and EPD International withdrawn. |
 | 2026-12-17 | AusLCI reclassified **allowed** under the project's position; draft request to ALCAS withdrawn. 46 AusLCI V48 processes (138 coefficients) added from the public browse table. |
 | 2026-12-17 | AusLCI V48 construction spreadsheet read (no licence statement in the file): 42 processes replaced with full-precision values and recycled aggregate added. |
+| 2026-12-17 | 15 EPDs from EPD Australasia added (16 products, 32 coefficients), checked against the PDFs. |

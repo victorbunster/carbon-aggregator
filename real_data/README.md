@@ -2,7 +2,7 @@
 
 `registry.json` is the registry's curated **real** data: values transcribed by hand from published sources. It has the same structure as the illustrative [sample_data/sample_registry.json](../sample_data/sample_registry.json), plus a `verification` record. It is loaded only into production ([docs/production.md](../docs/production.md)), never mixed with the sample.
 
-> **Status (17 December 2026): 187 coefficients for 61 materials**, transcribed and checked twice: 46 from the NABERS National Material Emission Factors Database v2026.3 and 141 from the AusLCI V48 carbon emission factors (47 processes, three indicators each; 43 of them from the full-precision construction spreadsheet). All five sources are `allowed`. See the [source register](../docs/licensing/source-register.md).
+> **Status (17 December 2026): 219 coefficients for 61 materials**, transcribed and checked twice: 46 from the NABERS National Material Emission Factors Database v2026.3, 141 from the AusLCI V48 carbon emission factors (47 processes, three indicators each; 43 of them from the full-precision construction spreadsheet) and 32 from 15 EPDs published through EPD Australasia (16 products from 13 manufacturers). All five sources are `allowed`. See the [source register](../docs/licensing/source-register.md).
 
 ## NABERS NMEF v2026.3
 
@@ -37,6 +37,43 @@
 - **Published as is.** Expanded vermiculite is listed with negative values (−1.85 kgCO₂e/kg for all three methods); it is transcribed as published.
 
 **How it was checked.** Pass one: values typed from a text dump of the spreadsheet (and, for the four browse-table processes, from the text of the table). Pass two: [scripts/verify_auslci_spreadsheet.py](../scripts/verify_auslci_spreadsheet.py) re-reads each cited row of the spreadsheet and compares it with every transcribed field (all 129 match; it refuses a file whose SHA-256 differs from the one recorded), and [scripts/verify_auslci_browse.py](../scripts/verify_auslci_browse.py) does the same for the four processes from the browse table (all 12 match). Both passes were done by Claude (an AI assistant), as recorded in `verification`.
+
+## EPD Australasia: first sample of 15 EPDs
+
+**What was transcribed.** A representative sample of current EPDs, one or two per main material, downloaded from epd-australasia.com on 17 December 2026 (the file names and SHA-256 hashes are in each source document's `source_attributes`; the files are not kept in the repository):
+
+| Material | EPD | Product | GWP-total, A1-A3 | GWP-GHG, A1-A3 |
+|---|---|---|---|---|
+| Concrete over 32 to 40 MPa | EPD-IES-0029539:001, Heidelberg Materials | GE402BVMZ 40 MPa (NSW) | 255 kgCO₂e/m³ | 255 |
+| Concrete over 40 to 50 MPa | EPD-IES-0029540:001, Heidelberg Materials | GE502BYE0 50 MPa (NSW) | 257 kgCO₂e/m³ | 257 |
+| Concrete over 40 to 50 MPa | EPD-IES-0029980:001, Holcim | SP5501PSW 50 MPa precast mix (SA) | 363.8 kgCO₂e/m³ | 363.8 |
+| Reinforcing steel | EPD-IES-0025330:002, InfraBuild | Reinforcing bar 500N | 1,060 kgCO₂e/t | 1,060 |
+| Hot-rolled structural steel | EPD-IES-0032245:001, OneSteel | Hot rolled structural and rail | 3,310 kgCO₂e/t | 3,310 |
+| Painted steel sheet | S-P-00999, BlueScope | COLORBOND XRW 0.42 mm | 12.0 kgCO₂e/m² | 11.7 |
+| Uncoated aluminium extrusion | EPD-IES-0031050:001, Capral | LocAl - AB mill finish | 12 kgCO₂e/kg | 13 |
+| General purpose cement | EPD-IES-0035080:001, Boral | Victoria GP cement | 901 kgCO₂e/t | 901 |
+| Plasterboard | EPD-IES-0015425:001, CSR | Gyprock Standard 13 mm | 2.06 kgCO₂e/m² | 2.59 |
+| Softwood | S-P-07431, Timberlink | Untreated structural | −711 kgCO₂e/m³ | 126 |
+| Hardwood GLT | EPD-IES-0018032:001, Australian Sustainable Hardwoods | MASSLAM SL35 / 45 | −748 kgCO₂e/m³ | 348 |
+| Clay brick | EPD-IES-0010936:002, Brickworks | Wollert plant (VIC) | 181 kgCO₂e/t | 182 |
+| Clay brick | EPD-IES-0010932:002, Brickworks | Horsley Park Plant 1 (NSW) | 193 kgCO₂e/t | 192 |
+| Concrete block | S-P-05517, Adbri | Campbellfield (VIC) | 111.72 kgCO₂e/t | 108.46 |
+| Concrete block | S-P-05517, Adbri | Stapylton (QLD) | 140.88 kgCO₂e/t | 138.59 |
+| Fibre cement board | S-P-02052, James Hardie | Villaboard Lining 9 mm | 7.84 kgCO₂e/m² | 8.52 |
+
+**Not found or not used.** No float glass EPD was found on EPD Australasia; the XLam CLT EPD has expired; Hebel's EPDs cover panels rather than blocks. Where an EPD gives other products only as conversion factors (Gyprock), the derived values are not calculated.
+
+**Mapping decisions.**
+
+- **Two coefficients per product:** `GWP-total` and `GWP-GHG`, A1-A3, as declared. `GWP-GHG` takes the indicator the EPD labels GWP-GHG (PCR 2019:14: GWP-total without biogenic CO₂). Where the EPD also reports GWP-GHG with IPCC AR5 factors (the basis of NABERS, AusLCI and Australia's national accounts), that value is kept in `source_attributes.gwp_ghg_ipcc_ar5_kgco2e`. Timberlink's GWP-GHG is itself labelled as IPCC AR5.
+- **Timber:** `GWP-total` includes the carbon stored in the wood, so it is negative; `GWP-GHG` excludes it.
+- **Units:** values per tonne are normalised to per kg (factor 0.001); per m³ and per m² values are used as published.
+- **Geography** is the EPD's declared scope: a state code where the EPD reports results for a state or region (Heidelberg NSW, Holcim SA, Adbri per plant), `AU` otherwise.
+- **Specificity:** `product` for a single declared product; `manufacturer-average` where the EPD averages a product group or a plant's output (Capral, Brickworks, Adbri).
+- **Dates:** `publication_date` is the date of the version transcribed; `valid_from` and `valid_until` are the stated validity period. Several EPDs are project-specific or version updates; the source document's `notes` say so.
+- **Selection:** under rule 1.1, an applicable EPD outranks NABERS and AusLCI for the same material and indicator, so these EPDs become the default factor for their materials where their geography applies. Where there are several, the default is the highest value; a designer can choose another product.
+
+**How it was checked.** Pass one: values read from a text dump (`pdftotext -raw`) of each PDF, which keeps each row label with its own numbers. Pass two: [scripts/verify_epds.py](../scripts/verify_epds.py) refuses a file whose SHA-256 differs from the one recorded, checks the registration number and expiry date in the PDF, and for each value re-reads the cited page, checks that the cited context is on it, finds the row label and takes the A1-A3 number at the cited position; it compares that with `declared_value`, `gwp_value` and any AR5 value (all 32 match; it caught five planted errors in a copy). Both passes were done by Claude (an AI assistant), as recorded in `verification`.
 
 ## Rules
 

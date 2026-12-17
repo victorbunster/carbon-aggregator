@@ -7,9 +7,9 @@
 --
 -- General checks hold for any version of the real dataset. Spot checks use
 -- values from the NABERS National Material Emission Factors Database v2026.3
--- ("Default (uncertainty adjusted)" column) and the AusLCI V48 carbon emission
--- factors; update them when those releases are superseded. Changes made here
--- are rolled back.
+-- ("Default (uncertainty adjusted)" column), the AusLCI V48 carbon emission
+-- factors and 15 EPD Australasia EPDs; update them when those releases are
+-- superseded or the EPDs expire. Changes made here are rolled back.
 
 BEGIN;
 
@@ -57,11 +57,14 @@ PERFORM pg_temp.expect_eq('NABERS: concrete over 25 to 32 MPa is selected, 468 k
 PERFORM pg_temp.expect_eq('NABERS: the selected value carries the NABERS attribution',
   $q$SELECT pg_temp.factor('concrete-in-situ-25-32mpa') -> 'selected' ->> 'attribution'$q$,
   'Source: NABERS National Material Emission Factors Database (nabers.gov.au)');
-PERFORM pg_temp.expect_eq('NABERS: reinforcing steel 3.65 kgCO2e/kg, or 3650 per tonne',
-  $q$SELECT (pg_temp.factor('steel-reinforcing') -> 'selected' ->> 'gwp_value') || ' / '
-          || (pg_temp.factor('steel-reinforcing', unit => 't') -> 'selected' ->> 'gwp_value')$q$, '3.65 / 3650');
+PERFORM pg_temp.expect_eq('NABERS: reinforcing steel declared 3650 per tonne, normalised to 3.65 kgCO2e/kg',
+  $q$SELECT declared_value::text || ' ' || declared_unit || ' / ' || gwp_value::text || ' ' || gwp_unit
+     FROM api_v1.datasets WHERE material_id = 'steel-reinforcing' AND data_source_id = 'nabers-nmef'$q$, '3650 t / 3.65 kgCO2e/kg');
 PERFORM pg_temp.expect_eq('NABERS: softwood 349 kgCO2e/m3, declared as published',
-  $q$SELECT declared_value::text || ' ' || declared_unit FROM api_v1.datasets WHERE material_id = 'timber-softwood'$q$, '349 m3');
+  $q$SELECT declared_value::text || ' ' || declared_unit FROM api_v1.datasets
+     WHERE material_id = 'timber-softwood' AND data_source_id = 'nabers-nmef'$q$, '349 m3');
+PERFORM pg_temp.expect_eq('NABERS: selected where no EPD applies (concrete over 40 to 50 MPa in Victoria; the EPDs are NSW and SA)',
+  $q$SELECT pg_temp.factor('concrete-in-situ-40-50mpa', location => 'AU-VIC') -> 'selected' ->> 'source_type'$q$, 'NABERS');
 PERFORM pg_temp.expect_eq('NABERS: values are GWP-GHG, so a GWP-total request excludes them (with the AusLCI GWP-GHG and GWP-fossil rows: 1 + 3 + 3)',
   $q$SELECT pg_temp.factor('concrete-in-situ-25-32mpa', 'GWP-total') -> 'excluded_by_reason' ->> 'indicator'$q$, '7');
 PERFORM pg_temp.expect_eq('NABERS: not valid before its publication date (2026-10-09)',
@@ -85,13 +88,42 @@ PERFORM pg_temp.expect_eq('AusLCI: for GWP-total, the highest AusLCI 32 MPa mix 
   $q$SELECT (pg_temp.factor('concrete-in-situ-25-32mpa', 'GWP-total') -> 'selected' ->> 'gwp_value') || ' '
           || (pg_temp.factor('concrete-in-situ-25-32mpa', 'GWP-total') -> 'selected' ->> 'source_record_name')$q$,
   '389 Concrete 32 MPa, at batching plant');
-PERFORM pg_temp.expect_eq('AusLCI: general purpose cement resolves to the highest of three (imported clinker, 0.974)',
-  $q$SELECT pg_temp.factor('cement-general-purpose') -> 'selected' ->> 'gwp_value'$q$, '0.974');
+PERFORM pg_temp.expect_eq('AusLCI: three general purpose cement processes, the highest imported clinker (0.974)',
+  $q$SELECT count(*)::text || ' / ' || max(gwp_value)::text FROM api_v1.datasets
+     WHERE material_id = 'cement-general-purpose' AND data_source_id = 'auslci' AND gwp_indicator = 'GWP-GHG'$q$, '3 / 0.974');
 PERFORM pg_temp.expect_eq('AusLCI: GWP-total of hardwood poles includes stored biogenic carbon (-698)',
   $q$SELECT pg_temp.factor('timber-poles-hardwood', 'GWP-total') -> 'selected' ->> 'gwp_value'$q$, '-698');
 PERFORM pg_temp.expect_eq('AusLCI: attribution returned',
   $q$SELECT pg_temp.factor('plasterboard-10mm', 'GWP-fossil') -> 'selected' ->> 'attribution'$q$,
   'Source: AusLCI, Australian Life Cycle Assessment Society (www.auslci.com.au)');
+
+-- ---------------------------------------------------------------------------
+-- EPD Australasia spot checks
+
+PERFORM pg_temp.expect_eq('EPD: 15 EPDs, 16 products, GWP-total and GWP-GHG each',
+  $q$SELECT count(DISTINCT source_identifier)::text || ' / ' || count(DISTINCT product_id)::text || ' / ' || count(*)::text
+     FROM api_v1.datasets WHERE data_source_id = 'epd-australasia'$q$, '15 / 16 / 32');
+PERFORM pg_temp.expect_eq('EPD: outranks NABERS and AusLCI (rebar: InfraBuild 500N, 1.06 kgCO2e/kg or 1060 per tonne)',
+  $q$SELECT (pg_temp.factor('steel-reinforcing') -> 'selected' ->> 'source_type') || ' '
+          || (pg_temp.factor('steel-reinforcing') -> 'selected' ->> 'gwp_value') || ' / '
+          || (pg_temp.factor('steel-reinforcing', unit => 't') -> 'selected' ->> 'gwp_value')$q$, 'EPD 1.06 / 1060');
+PERFORM pg_temp.expect_eq('EPD: outranks AusLCI even when lower (GP cement: Boral 0.901, not AusLCI 0.974)',
+  $q$SELECT pg_temp.factor('cement-general-purpose') -> 'selected' ->> 'gwp_value'$q$, '0.901');
+PERFORM pg_temp.expect_eq('EPD: a state EPD is selected in its own state (50 MPa: Holcim in SA, Heidelberg in NSW)',
+  $q$SELECT (pg_temp.factor('concrete-in-situ-40-50mpa', location => 'AU-SA') -> 'selected' ->> 'gwp_value') || ' / '
+          || (pg_temp.factor('concrete-in-situ-40-50mpa', location => 'AU-NSW') -> 'selected' ->> 'gwp_value')$q$, '363.8 / 257');
+PERFORM pg_temp.expect_eq('EPD: two brick EPDs; the default is the highest (Horsley Park, 0.192)',
+  $q$SELECT pg_temp.factor('masonry-clay-brick') -> 'selected' ->> 'product_name'$q$, 'Clay bricks, Horsley Park Plant 1 (NSW)');
+PERFORM pg_temp.expect_eq('EPD: the designer can choose the other product (Wollert, 0.182)',
+  $q$SELECT api_v1.material_factor('masonry-clay-brick', 'AU-NSW', DATE '2026-12-31', 'GWP-GHG',
+                                   product_id => 'prd-brickworks-wollert-bricks') -> 'selected' ->> 'gwp_value'$q$, '0.182');
+PERFORM pg_temp.expect_eq('EPD: GWP-total of timber includes stored biogenic carbon (Timberlink softwood, -711)',
+  $q$SELECT pg_temp.factor('timber-softwood', 'GWP-total') -> 'selected' ->> 'gwp_value'$q$, '-711');
+PERFORM pg_temp.expect_eq('EPD: an expired EPD is not selected (COLORBOND, valid until 2028-03-20; both of its rows count as expired)',
+  $q$SELECT (pg_temp.factor('steel-sheet-painted', on_date => DATE '2028-03-21') -> 'excluded_by_reason' ->> 'expired') || ' '
+          || (pg_temp.factor('steel-sheet-painted', on_date => DATE '2028-03-21') -> 'selected' ->> 'source_type')$q$, '2 NABERS');
+PERFORM pg_temp.expect_eq('EPD: the EPD Australasia attribution is returned',
+  $q$SELECT pg_temp.factor('fibre-cement-board') -> 'selected' ->> 'attribution'$q$, 'Source: EPD Australasia (epd-australasia.com)');
 
 END
 $tests$;
