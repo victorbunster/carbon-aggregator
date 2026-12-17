@@ -97,6 +97,22 @@
   .reason.none { border-left-color: var(--danger); background: var(--surface-2); }
   .reason .note { margin-top: 4px; }
   .expired { color: var(--danger); font-weight: 600; }
+
+  /* provider choice (EPDs and PCFs) */
+  .providers { margin-bottom: 12px; }
+  .providers h2 { margin: 0; font-size: 15px; }
+  .prov-group { margin-top: 12px; }
+  .prov-group .head { font-size: 13px; color: var(--muted); margin-bottom: 6px; display: flex; gap: 8px; align-items: center; }
+  .prov-list { display: flex; flex-wrap: wrap; gap: 8px; }
+  button.prov { margin: 0; text-align: left; font-size: 13px; line-height: 1.35; padding: 7px 11px; border-radius: 8px;
+                max-width: 290px; display: grid; gap: 1px; }
+  button.prov .v { font-variant-numeric: tabular-nums; }
+  button.prov .w { color: var(--muted); font-size: 12px; }
+  button.prov .tag { font-size: 11px; color: var(--accent); font-weight: 600; }
+  button.prov.on { border-color: var(--warn); box-shadow: 0 0 0 1px var(--warn); background: var(--warn-soft); }
+  button.prov.def-on { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); background: var(--accent-soft); }
+  button.prov.off { opacity: 0.62; }
+  button.prov.off.on { opacity: 1; }
   .note { font-size: 13px; color: var(--muted); margin-top: 6px; }
 
   /* tables */
@@ -177,6 +193,7 @@
       <select id="material" aria-label="Material" disabled></select>
       <div class="mat-meta" id="mat-meta"></div>
     </div>
+    <div class="card providers" id="providers" hidden></div>
     <div class="reason" id="reason"></div>
     <div class="coefs" id="coefs"></div>
   </section>
@@ -184,7 +201,7 @@
   <!-- Calculator -->
   <section id="tab-calc" role="tabpanel" hidden>
     <div class="card">
-      <p style="margin-top:0">This is how a carbon calculator or BIM tool uses the registry. For each material it asks the API for the selected coefficient for the project context above (<code>GET /materials/{id}/factor</code>), then multiplies by the quantity. Where EPDs or PCFs exist, choose a specific product to override the registry's default.</p>
+      <p style="margin-top:0">This is how a carbon calculator or BIM tool uses the registry. For each material it asks the API for the selected coefficient for the project context above (<code>GET /materials/{id}/factor</code>), then multiplies by the quantity. Where EPDs or PCFs exist, choose a provider's product to override the registry's default; options that do not fit the project context are listed, greyed out, with the reason.</p>
       <table class="calc">
         <thead><tr><th>Material</th><th class="num">Quantity</th><th>Coefficient used</th><th class="num">Emissions (A1–A3)</th><th></th></tr></thead>
         <tbody id="calc-rows"></tbody>
@@ -266,6 +283,26 @@ async function factorFor(material, c) {
   return res.rows[0].f;
 }
 
+// Every product-specific option (EPD or PCF) of a material, one per product, compatible or not:
+// what GET /materials/{id}/products returns, plus the source's redistribution class.
+async function productOptions(material, c) {
+  return (await db.query(
+    `SELECT DISTINCT ON (p.product_id) p.*, d.redistribution, d.unit
+     FROM api_v1.material_products($1, $2, $3::date, $4, $5, $6) p
+     JOIN api_v1.datasets d ON d.coefficient_id = p.coefficient_id
+     ORDER BY p.product_id, p.is_compatible DESC, p.rank NULLS LAST, p.coefficient_id`, [material, ...ctxArgs(c)])).rows;
+}
+const SOURCE_GROUPS = [["EPD", "Environmental Product Declarations"], ["PCF", "Product Carbon Footprints"]];
+const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
+function byGroup(opts) {
+  return SOURCE_GROUPS.map(([type, label]) => {
+    const list = opts.filter((o) => o.source_type === type).sort((a, b) =>
+      (b.is_compatible - a.is_compatible) || ((a.rank ?? 1e9) - (b.rank ?? 1e9)) ||
+      String(a.manufacturer_name).localeCompare(b.manufacturer_name) || String(a.product_name).localeCompare(b.product_name));
+    return { type, label, list, providers: new Set(list.map((o) => o.manufacturer_id)).size };
+  }).filter((g) => g.list.length);
+}
+
 // API errors carry a JSON message: {code, message, details, hint}.
 function apiError(err) {
   try {
@@ -333,6 +370,8 @@ function setupExplore() {
   sel.disabled = false;
   sel.addEventListener("change", renderExplore);
   $("tab-explore").addEventListener("click", (e) => {
+    const sw = e.target.closest(".switch-indicator");
+    if (sw) { $("f-indicator").value = sw.dataset.indicator; refresh(); return; }
     const b = e.target.closest(".choose");
     if (!b) return;
     const mat = $("material").value;
@@ -357,9 +396,10 @@ async function renderExplore() {
   if (!id) return;
   const token = ++state.exploreToken;
   const c = ctx();
-  let f, rows;
+  let f, rows, opts;
   try {
     f = await factorFor(id, c);
+    opts = await productOptions(id, c);
     rows = (await db.query(
       `SELECT d.*, k.is_eligible, k.exclusion_reasons, k.rank, to_jsonb(d) AS api_json
        FROM selection.candidates($1, $2, $3::date, $4, selection.parse_modules($5), $6) k
@@ -378,18 +418,22 @@ async function renderExplore() {
   $("rule-sql").textContent = callSql(id, c, choice);
   $("mat-meta").innerHTML = `<code>${esc(id)}</code> · ${esc(m.category)} · normalised per ${unitLabel(m.functional_unit)} · ${rows.length} dataset${rows.length === 1 ? "" : "s"}`;
 
+  renderProviders(opts, choice, c);
   const back = '<button class="choose" data-product="">Back to the registry default</button>';
   if (f.status === "selected") {
     const alts = f.product_specific_alternatives
-      ? `, ${f.product_specific_alternatives} of them product-specific: a designer can choose one below` : "";
+      ? `, ${f.product_specific_alternatives} of them product-specific: a designer can choose a provider above` : "";
     $("reason").className = "reason";
     $("reason").innerHTML = `${esc(f.reason.summary)}
       <div class="note">${f.compatible_alternatives} compatible alternative${f.compatible_alternatives === 1 ? "" : "s"}${alts}. ${isChoice ? back : ""}</div>`;
   } else if (f.status === "incompatible_choice") {
     const why = rows.filter((r) => r.product_id === choice).map((r) => whyText(r, c)).join("; ");
     $("reason").className = "reason none";
+    const chosen = opts.find((o) => o.product_id === choice);
+    const fix = chosen && asArray(chosen.exclusion_reasons).join() === "indicator"
+      ? `<button class="choose switch-indicator" data-indicator="${esc(chosen.gwp_indicator)}">Switch the indicator to ${esc(chosen.gwp_indicator)}</button> ` : "";
     $("reason").innerHTML = `<b>The designer's chosen product cannot be used here:</b> ${esc(why || "it has no datasets")}. No other dataset was substituted.
-      <div class="note">${back}</div>`;
+      <div class="note">${fix}${back}</div>`;
   } else {
     $("reason").className = "reason none";
     $("reason").innerHTML = `<b>No compatible dataset.</b> Every dataset for this material fails at least one check for this context (see below).`;
@@ -443,6 +487,35 @@ async function renderExplore() {
   }).join("");
 }
 
+// The provider picker: every EPD and PCF of the material, grouped by source type.
+function renderProviders(opts, choice, c) {
+  const box = $("providers");
+  const groups = byGroup(opts);
+  if (!groups.length) { box.hidden = true; box.innerHTML = ""; return; }
+  const chip = (o) => {
+    const off = !o.is_compatible, on = o.product_id === choice;
+    const value = o.value_withheld ? "Value withheld" : `${num(o.gwp_value)} ${esc(o.gwp_unit.replace("CO2e", "CO₂e"))}`;
+    return `<button class="choose prov${on ? " on" : ""}${off ? " off" : ""}" data-product="${esc(o.product_id)}"
+        title="${off ? "Not compatible with the project context: " + esc(whyText(o, c)) : "Use this product"}">
+      <b>${esc(o.manufacturer_name)}</b><span>${esc(o.product_name)}</span>
+      <span class="v">${value} · ${esc(o.gwp_indicator)} · ${esc(o.geography_code)}</span>
+      ${o.is_default_selection ? '<span class="tag">Registry default</span>' : ""}
+      ${off ? `<span class="w">${esc(whyText(o, c))}</span>` : ""}
+    </button>`;
+  };
+  box.hidden = false;
+  box.innerHTML = `<h2>Choose a provider</h2>
+    <div class="note" style="margin-top:2px">Product-specific data for this material. By default the registry applies its rules;
+      a designer can use one provider's product instead. Greyed-out options do not fit the project context.</div>
+    <div class="prov-list" style="margin-top:10px">
+      <button class="choose prov${choice ? "" : " def-on"}" data-product=""><b>Registry default</b><span class="w">Chosen by the selection rules</span></button>
+    </div>
+    ${groups.map((g) => `<div class="prov-group">
+      <div class="head"><span class="badge src src-${g.type}">${g.type}</span>${esc(g.label)} · ${plural(g.providers, "provider")}${
+        g.list.length !== g.providers ? `, ${plural(g.list.length, "product")}` : ""} · ${g.list.filter((o) => o.is_compatible).length} compatible</div>
+      <div class="prov-list">${g.list.map(chip).join("")}</div></div>`).join("")}`;
+}
+
 // ------------------------------------------------------------- calculator
 function setupCalc() {
   state.calcRows = [
@@ -484,10 +557,7 @@ async function renderCalc() {
     let f = null, opts = [];
     try {
       f = await factorFor(row.material, c);
-      opts = (await db.query(
-        `SELECT DISTINCT ON (product_id) product_id, product_name, manufacturer_name, gwp_value
-         FROM api_v1.material_products($1, $2, $3::date, $4, $5, $6)
-         WHERE is_compatible ORDER BY product_id, rank`, [row.material, ...ctxArgs(c)])).rows;
+      opts = await productOptions(row.material, c);
     } catch (err) { console.error(err); }
     const sel = f && f.selected;
     let used, result;
@@ -498,15 +568,21 @@ async function renderCalc() {
       result = fmtEmissions(kg);
     } else {
       missing++;
-      used = `<span class="none">${f && f.status === "incompatible_choice" ? "The chosen product is not compatible with this context" : "No compatible coefficient"}</span>`;
+      const chosen = opts.find((o) => o.product_id === state.choice[row.material]);
+      used = `<span class="none">${f && f.status === "incompatible_choice"
+        ? `The chosen product does not fit this context${chosen ? ": " + esc(whyText(chosen, c)) : ""}` : "No compatible coefficient"}</span>`;
       result = "—";
     }
     const choice = state.choice[row.material] || "";
     const stale = choice && !opts.some((o) => o.product_id === choice);
-    const prod = opts.length || choice ? `<div style="margin-top:6px"><select class="prod" aria-label="Product">
-        <option value="">Registry default (highest-ranked)</option>
-        ${opts.map((o) => `<option value="${esc(o.product_id)}"${o.product_id === choice ? " selected" : ""}>${esc(o.product_name)} · ${esc(o.manufacturer_name)} · ${num(o.gwp_value)}</option>`).join("")}
-        ${stale ? `<option value="${esc(choice)}" selected>Chosen product (not compatible)</option>` : ""}
+    const option = (o) => `<option value="${esc(o.product_id)}"${o.product_id === choice ? " selected" : ""}${o.is_compatible ? "" : " disabled"}>${
+      esc(o.manufacturer_name)} · ${esc(o.product_name)} · ${o.value_withheld ? "withheld" : num(o.gwp_value)}${
+      o.is_compatible ? "" : ` (${esc(whyText(o, c))})`}</option>`;
+    const prod = opts.length || choice ? `<div style="margin-top:6px"><select class="prod" aria-label="Provider">
+        <option value="">Registry default (by rule)</option>
+        ${byGroup(opts).map((g) => `<optgroup label="${g.type} · ${plural(g.providers, "provider")} · ${g.list.filter((o) => o.is_compatible).length} compatible">${
+          g.list.map(option).join("")}</optgroup>`).join("")}
+        ${stale ? `<option value="${esc(choice)}" selected>Chosen product (not available)</option>` : ""}
       </select></div>` : "";
     html.push(`<tr data-i="${i}">
       <td><select class="mat" aria-label="Material">${materialOptions(row.material)}</select>${prod}</td>
