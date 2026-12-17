@@ -11,7 +11,8 @@ supabase/
 │   ├── 20261217000200_enable_row_level_security.sql   row-level security, read-only
 │   ├── 20261217000300_create_selection_engine.sql     selection schema: compatibility checks, ranking
 │   ├── 20261217000400_create_api_v1.sql               api_v1 schema: the public REST API
-│   └── 20261217000500_enforce_publication_rules.sql   withhold values from sources not allowed
+│   ├── 20261217000500_enforce_publication_rules.sql   withhold values from sources not allowed
+│   └── 20261217000600_grant_withheld_reason_to_api_roles.sql   lets the API roles evaluate that rule
 ├── seed.sql                    imports the illustrative sample data (generated; development only)
 ├── real_data.sql               imports the real dataset (generated; production only)
 └── examples/

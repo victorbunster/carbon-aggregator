@@ -202,6 +202,8 @@ END $tests$;
 DO $anon$
 DECLARE
     n_api int;
+    n_datasets int;
+    n_withheld int;
     table_blocked boolean;
     write_blocked boolean;
     engine_blocked boolean;
@@ -214,6 +216,9 @@ BEGIN
     END IF;
     EXECUTE 'SET LOCAL ROLE anon';
     SELECT count(*) INTO n_api FROM api_v1.materials;
+    -- read the computed publication columns, not just a row count
+    SELECT count(*), count(*) FILTER (WHERE value_withheld AND withheld_reason IS NOT NULL AND gwp_value IS NULL)
+      INTO n_datasets, n_withheld FROM api_v1.datasets;
     factor := api_v1.material_factor('concrete-ready-mix-32mpa', 'AU-VIC', DATE '2026-12-31');
     BEGIN
         PERFORM count(*) FROM public.material;
@@ -237,6 +242,8 @@ BEGIN
     EXECUTE 'RESET ROLE';
     INSERT INTO test_result VALUES
         ('anon (public API) can read api_v1.materials', n_api = 15, 'read ' || n_api || ' rows'),
+        ('anon (public API) can read api_v1.datasets, including withheld values', n_datasets = 24 AND n_withheld = 2,
+         'read ' || n_datasets || ' rows, ' || n_withheld || ' withheld'),
         ('anon (public API) can call api_v1.material_factor', factor ->> 'status' = 'selected', factor ->> 'status'),
         ('anon (public API) cannot read the public tables', table_blocked,
          CASE WHEN table_blocked THEN 'permission denied' ELSE 'read was allowed' END),
