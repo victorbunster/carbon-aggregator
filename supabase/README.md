@@ -79,7 +79,7 @@ A read-only view, `v_coefficient`, joins these tables into one flat row per data
 
 | Table | Unique on | Prevents |
 |---|---|---|
-| `carbon_coefficient` | `(source_document_id, source_record_id, gwp_indicator)` | The same value being imported twice from the same source |
+| `carbon_coefficient` | `(source_document_id, source_record_id, gwp_indicator)` among **active** rows | The same value being imported twice from the same source. Superseded and withdrawn rows keep the same key: a correction adds a new row ([docs/administration.md](../docs/administration.md)) |
 | `source_document` | `(data_source_id, external_id, version)` | The same document version being stored twice. A new EPD version is a new row. |
 | `material` | `lower(name)` | Two materials with the same name, in any letter case |
 | `material_category` | `(parent_id, name)` | Two sibling categories with the same name |
@@ -113,13 +113,14 @@ Every foreign key has an index on its first column, which makes the joins and th
 - **Formats:** material and category ids must be lowercase slugs. URLs must start with `http://` or `https://`. An ABN must be 11 digits. Life-cycle module and geography codes must follow their standards.
 - **Required fields:** names, titles, versions, `source_record_id` and the characterisation method must not be blank. `declared_quantity` and `normalisation_factor` must be positive.
 - **`updated_at`** is maintained automatically by a trigger on `material` and `carbon_coefficient`.
+- **No overwrites, no deletions** (stage 7). Triggers allow a published coefficient to change only its status (active → superseded or withdrawn, superseded → withdrawn), its successor (`superseded_by`) and the status reason and time. Coefficients, their modules and source documents cannot be deleted. Every insert and status change is written to the append-only `admin.change_log`.
 
 ### Access control
 
 - **Row-level security** is on for every table, with a public read policy and no write policies (third migration).
-- **The API exposes only `api_v1`** ([config.toml](config.toml): `[api] schemas = ["api_v1"]`). The fifth migration grants the API roles (`anon`, `authenticated`) read access to `api_v1` and removes all their privileges on the `public` tables and on the `selection` schema. The `api_v1` views and functions run with their owner's rights, so they can read the tables on the API's behalf.
+- **The API exposes `api_v1` and the maintainer API `admin_v1`** ([config.toml](config.toml)). `admin_v1` is granted to signed-in users only, and each of its functions refuses anyone not on the maintainer list (`admin.maintainer`). Sign-up is disabled ([docs/administration.md](../docs/administration.md)). The fifth migration grants the API roles (`anon`, `authenticated`) read access to `api_v1` and removes all their privileges on the `public` tables and on the `selection` schema. The `api_v1` views and functions run with their owner's rights, so they can read the tables on the API's behalf.
 - **Values are published only where the source's terms allow it.** The sixth migration withholds the values of datasets from sources whose `data_source.redistribution` is not `allowed`, stops the selection engine from selecting them, adds an `attribution` column, and limits direct table reads by the API roles to publishable datasets. See [docs/licensing/source-register.md](../docs/licensing/source-register.md) and [docs/api.md](../docs/api.md#publication-rules-withheld-values-and-attribution).
-- **Nothing can be written through the API.** Data is loaded only through migrations, the seed, or a direct database connection or the secret `service_role` key, which must never be shared.
+- **Nothing can be written through the public API.** Data is loaded through migrations, the seed, the ingestion framework, or a maintainer's calls to `admin_v1`, which go through logged workflow functions. The secret `service_role` key must never be shared or used in a browser.
 
 As a result, anyone with the project's public key can read the registry through `api_v1`, and nothing else. `v_coefficient` uses `security_invoker` and is for SQL users only.
 
@@ -173,7 +174,7 @@ These steps build a **development or demo** project with the sample data. For th
 
    or paste the contents of `supabase/seed.sql` into the dashboard's **SQL Editor** and run it.
 
-4. Expose the API schema. The hosted project does not read `config.toml`: in the dashboard, under **Project Settings → Data API**, set **Exposed schemas** to `api_v1` only and **Max rows** to 1000. See [docs/api.md](../docs/api.md#setting-up-the-api).
+4. Expose the API schema. The hosted project does not read `config.toml`: in the dashboard, under **Project Settings → Data API**, set **Exposed schemas** to `api_v1` and `admin_v1` and **Max rows** to 1000, and turn off sign-ups under **Authentication → Sign In / Providers**. See [docs/api.md](../docs/api.md#setting-up-the-api).
 
 5. Optionally, run the tests against it:
 
@@ -181,6 +182,7 @@ These steps build a **development or demo** project with the sample data. For th
    psql "<connection string>" -v ON_ERROR_STOP=1 -q -f tests/db_tests.sql
    psql "<connection string>" -v ON_ERROR_STOP=1 -q -f tests/selection_tests.sql
    psql "<connection string>" -v ON_ERROR_STOP=1 -q -f tests/publication_tests.sql
+   psql "<connection string>" -v ON_ERROR_STOP=1 -q -f tests/admin_tests.sql
    SUPABASE_URL=https://<project-ref>.supabase.co SUPABASE_ANON_KEY=<anon key> python tests/api_tests.py
    ```
 
@@ -252,10 +254,10 @@ curl "$SUPABASE_URL/rest/v1/rpc/material_factor?material_id=concrete-ready-mix-3
 - **Sample data:** edit `scripts/generate_sample_data.py`, then run `python scripts/generate_sample_data.py`. This rewrites `sample_data/sample_registry.json`, `sample_data/coefficients_flat.csv` and `seed.sql`. Do not edit those three files by hand.
 - **Real data:** edit `real_data/registry.json` by hand, run `python tests/check_real_data.py`, then `python scripts/build_real_data_sql.py` to rewrite `real_data.sql`. See [real_data/README.md](../real_data/README.md).
 - **API changes:** `api_v1` changes must be additive (see [docs/api.md](../docs/api.md#versioning)). A change to the selection rules needs a new `rule_version` ([docs/selection-rules.md](../docs/selection-rules.md#7-rule-versions)).
-- **Tests:** GitHub Actions runs on every push and pull request. It checks that the generated files are up to date; checks the real dataset; runs the migrations, `tests/db_tests.sql`, `tests/selection_tests.sql` and `tests/publication_tests.sql` on PostgreSQL 17, and builds a production-like database from the migrations and the real dataset and runs `tests/real_data_tests.sql` on it; and starts the full Supabase stack with the CLI, runs the same tests, then calls the REST API over HTTP with `tests/api_tests.py`.
+- **Tests:** GitHub Actions runs on every push and pull request. It checks that the generated files are up to date; checks the real dataset; runs the migrations, `tests/db_tests.sql`, `tests/selection_tests.sql`, `tests/publication_tests.sql` and `tests/admin_tests.sql` on PostgreSQL 17, and builds a production-like database from the migrations and the real dataset and runs `tests/real_data_tests.sql` on it; and starts the full Supabase stack with the CLI, runs the same tests, then calls the REST API over HTTP with `tests/api_tests.py` and the maintainer API, with real Auth sessions, with `tests/admin_api_tests.py`.
 
 ## Limitations
 
 - **Licence classifications are per source, not per document.** To treat one EPD owner or manufacturer differently (for example one that asks for its values not to be served), give it its own `data_source` row, such as `pcf-<manufacturer>`.
-- **There is no write path apart from migrations, the seed and the service key.** Ingestion is a later stage.
+- **Writes go through the ingestion framework and the maintainer workflow** ([docs/ingestion.md](../docs/ingestion.md), [docs/administration.md](../docs/administration.md)).
 - **One unique key covers a source record, not its module set.** See the note under *Unique constraints*.

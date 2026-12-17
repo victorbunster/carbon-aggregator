@@ -320,5 +320,9 @@ The rules, their rationale and worked examples on this sample data are in **[sel
 - **Comparability is not automatic.** Two A1–A3 values can still differ in allocation rules, cut-off rules or the electricity grid modelled. Those details survive only in `source_attributes` and in the source document.
 - **The material taxonomy is a seed list.** The 20-category tree is not a complete classification of construction products. Mappings to Uniclass, NATSPEC, IFC classes or NRM elements are left for later (a `material_classification(material_id, scheme, code)` table).
 - **Data quality is recorded only roughly.** `data_specificity` and `third_party_verified` are the only quality signals. There is no pedigree matrix or uncertainty range yet.
-- **History tracking is basic.** `status` and document versions keep old records. Since stage 6, the private `ingestion` schema records each import run, the files it retrieved (location and SHA-256) and who approved it ([ingestion.md](ingestion.md)). Records from the original real dataset were loaded by `real_data.sql`, not by a run, and corrections to a published value overwrite it in place (the staged record keeps the previous values).
+- **History is kept, not overwritten.** Since stage 7, published values are never overwritten or deleted.
+  - A correction is a new coefficient that supersedes the old one (`superseded_by`, `status_reason`, `status_changed_at`). A withdrawal only changes the status, with a reason.
+  - Every change is in an append-only change log, with who, when and why. It is public through `/datasets/{id}/history`.
+  - The private `ingestion` schema records each import run, the files it retrieved (location and SHA-256) and who approved it ([ingestion.md](ingestion.md), [administration.md](administration.md)).
+  - The registry's own transcription check is kept in `coefficient_verification`, separate from the source's third-party verification.
 - **The sample data is fictional** in its names, ids and URLs, and indicative in its values. The AusLCI and NABERS release versions are placeholders.

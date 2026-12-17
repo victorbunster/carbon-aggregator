@@ -6,6 +6,7 @@ The registry's import framework (roadmap stage 6). It uses only the Python stand
 python -m ingestion run <source> [options] [--dry-run]   stage a run (nothing is published)
 python -m ingestion show <run>                           review it
 python -m ingestion approve <run> --by "<name>"          publish it in one transaction
+python -m ingestion monitor                              what needs attention (failed imports, reviews, expiring documents)
 ```
 
 Sources: `nabers`, `auslci`, `epd-australasia`, `rebuilt-pcf` and `custom`. Set `DATABASE_URL` (or the `PG*` variables) first.
@@ -21,6 +22,7 @@ ingestion/
 ├── records.py          staged records, normalisation rule, UUIDv7 ids
 ├── validate.py         validation before staging
 ├── db.py               psql wrapper
+├── monitor.py          the monitoring report (Markdown or JSON)
 ├── connectors/         one module per source
 ├── mappings/           source names → registry materials (no materials are created)
 └── custom/             maintainer-curated coefficients for the custom connector

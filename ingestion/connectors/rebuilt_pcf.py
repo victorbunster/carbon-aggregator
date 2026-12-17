@@ -2,6 +2,7 @@
 
     python -m ingestion run rebuilt-pcf --dir "<folder of PCF report PDFs>"
     python -m ingestion run rebuilt-pcf --report a7027aea-ada6-4bd6-92f0-709bfea5a2e8 [--report ...]
+    python -m ingestion run rebuilt-pcf --mapped     (every report in mappings/rebuilt_pcf.json)
 
 Rebuilt publishes every verified PCF report on its marketplace (terms cl. 12).
 The connector reads reports supplied locally, or fetches named reports from
@@ -51,22 +52,27 @@ class RebuiltPCF(Connector):
         parser.add_argument("--file", action="append", default=[], help="a PCF report PDF (repeatable)")
         parser.add_argument("--report", action="append", default=[],
                             help="a report id to fetch from Rebuilt's published-report host (repeatable)")
+        parser.add_argument("--mapped", action="store_true",
+                            help="fetch every report curated in mappings/rebuilt_pcf.json (to detect revisions)")
         parser.set_defaults(url=[])
 
     def options(self, args):
-        return {k: v for k, v in vars(args).items() if k in ("dir", "file", "report") and v}
+        return {k: v for k, v in vars(args).items() if k in ("dir", "file", "report", "mapped") and v}
 
     def retrieve(self, args):
         mapping = load_mapping("rebuilt_pcf.json")
         items = [from_file(f) for f in args.file]
         if args.dir:
             items += [from_file(f) for f in sorted(Path(args.dir).glob("*.pdf"))]
-        for report in args.report:
+        reports = list(args.report)
+        if getattr(args, "mapped", False):
+            reports += [r for r in mapping["reports"] if r not in reports]
+        for report in reports:
             if not REPORT_ID.match(report):
                 raise ValueError(f"{report!r} is not a Rebuilt report id")
             items.append(from_url(mapping["report_url"].format(id=report)))
         if not items:
-            raise ValueError("give --dir, --file or --report")
+            raise ValueError("give --dir, --file, --report or --mapped")
         return items
 
     def extract(self, item, args, reference):

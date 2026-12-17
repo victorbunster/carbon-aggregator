@@ -5,8 +5,10 @@
 Reads real_data/registry.json (edited by hand, then checked with
 tests/check_real_data.py) and writes supabase/real_data.sql, which loads it
 into a database built from supabase/migrations/. The JSON is embedded
-unchanged, as in the sample seed. The verification record stays in the JSON
-file: it documents the transcription and is not loaded.
+unchanged, as in the sample seed. The verification record (who transcribed
+and who checked each coefficient) is loaded into coefficient_verification,
+and the load is recorded in the change history as an import of the curated
+dataset.
 
 supabase/real_data.sql is for production and production-like databases only.
 It refuses to run on a database that holds the illustrative sample data.
@@ -51,6 +53,12 @@ imports.append("INSERT INTO carbon_coefficient_module (coefficient_id, module_co
                "FROM real_registry,\n"
                "     jsonb_array_elements(doc -> 'carbon_coefficient') AS c,\n"
                "     jsonb_array_elements_text(c -> 'modules') AS m;\n")
+VERIFICATION = ["coefficient_id", "transcribed_by", "transcribed_on", "checked_by", "checked_on", "checked_against",
+                "result", "notes"]
+v = ", ".join(VERIFICATION)
+imports.append(f"-- The registry's own check of each record (two passes, see real_data/README.md).\n"
+               f"INSERT INTO coefficient_verification ({v})\nSELECT {v}\n"
+               f"FROM jsonb_populate_recordset(NULL::coefficient_verification, (SELECT doc -> 'verification' FROM real_registry));\n")
 
 sql = (
     "-- =============================================================================\n"
@@ -73,9 +81,13 @@ sql = (
     "    END IF;\n"
     "END\n"
     "$$;\n\n"
+    "-- Recorded in the change history as one import of the curated dataset.\n"
+    "DO $$ BEGIN PERFORM admin.set_context('real dataset (real_data/registry.json)', 'imported',\n"
+    "    'Curated real dataset, checked twice against the sources (real_data/README.md)', p_local => false); END $$;\n\n"
     "CREATE TEMP TABLE real_registry (doc jsonb NOT NULL);\n\n"
     "INSERT INTO real_registry (doc) VALUES ($json$\n" + raw_json + "$json$);\n\n"
     + "\n".join(imports) +
-    "\nDROP TABLE real_registry;\n")
+    "\nDROP TABLE real_registry;\n"
+    "DO $$ BEGIN PERFORM admin.clear_context(false); END $$;\n")
 (ROOT / "supabase" / "real_data.sql").write_text(sql, encoding="utf-8", newline="\n")
 print("real dataset:", counts)

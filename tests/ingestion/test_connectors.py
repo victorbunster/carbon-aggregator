@@ -9,9 +9,9 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-from ingestion import pipeline, records, retrieve, sources
+from ingestion import monitor, pipeline, records, retrieve, sources
 from ingestion.connectors import CONNECTORS
-from ingestion.connectors import epd_australasia, rebuilt_pcf
+from ingestion.connectors import epd_australasia, nabers, rebuilt_pcf
 from ingestion.records import Ignored, Record
 from ingestion.validate import validate
 
@@ -31,7 +31,8 @@ def item(data, name):
 
 
 def args(**kw):
-    base = {"file": [], "url": [], "dir": None, "source_url": None, "version": None, "report": []}
+    base = {"file": [], "url": [], "dir": None, "source_url": None, "version": None, "report": [],
+            "latest": False, "mapped": False}
     base.update(kw)
     return argparse.Namespace(**base)
 
@@ -282,6 +283,62 @@ class Retrieval(unittest.TestCase):
     def test_only_http(self):
         with self.assertRaises(ValueError):
             retrieve.from_url("file:///etc/passwd")
+
+
+class Scheduled(unittest.TestCase):
+    PAGE = """<a href="/sites/default/files/2026-04/National%20material%20emission%20factors%20database%20-%20v2026.1.xlsx">v1</a>
+        <a href='/sites/default/files/2026-10/National%20material%20emission%20factors%20database%20-%20v2026.3.xlsx'>v3</a>
+        <a href="/sites/default/files/guide.xlsx">guide</a><a href="/report.pdf">pdf</a>"""
+
+    def test_nabers_latest_picks_the_newest_release(self):
+        url = nabers.latest_release_link(self.PAGE, nabers.PUBLICATION_PAGE)
+        self.assertEqual(url, "https://www.nabers.gov.au/sites/default/files/2026-10/"
+                              "National%20material%20emission%20factors%20database%20-%20v2026.3.xlsx")
+
+    def test_nabers_latest_fails_loudly_when_the_page_changes(self):
+        with self.assertRaises(ValueError):
+            nabers.latest_release_link("<p>moved</p>", nabers.PUBLICATION_PAGE)
+
+    def test_nabers_latest_fetches_the_page_then_the_file(self):
+        fetched = []
+        def fake(url):
+            fetched.append(url)
+            data = self.PAGE.encode() if url == nabers.PUBLICATION_PAGE else b"xlsx"
+            return retrieve.Retrieved(location=url, data=data, retrieved_at="2027-01-01T00:00:00+00:00", path=None)
+        with mock.patch.object(nabers, "from_url", side_effect=fake), mock.patch.object(retrieve, "from_url", side_effect=fake):
+            items = nabers.Nabers().retrieve(args(latest=True))
+        self.assertEqual(fetched[0], nabers.PUBLICATION_PAGE)
+        self.assertEqual(len(items), 1)
+        self.assertTrue(items[0].location.endswith("v2026.3.xlsx"))
+
+    def test_rebuilt_mapped_fetches_only_curated_reports(self):
+        fetched = []
+        def fake(url):
+            fetched.append(url)
+            return retrieve.Retrieved(location=url, data=b"%PDF", retrieved_at="2027-01-01T00:00:00+00:00", path=None)
+        mapping = json.loads((Path(__file__).resolve().parents[2] / "ingestion/mappings/rebuilt_pcf.json").read_text(encoding="utf-8"))
+        with mock.patch.object(rebuilt_pcf, "from_url", side_effect=fake):
+            rebuilt_pcf.RebuiltPCF().retrieve(args(mapped=True))
+        self.assertEqual(fetched, [mapping["report_url"].format(id=r) for r in mapping["reports"]])
+
+    def test_monitor_report_markdown(self):
+        rep = {"generated_at": "2027-01-04T20:17:00+00:00", "expiry_window_days": 90,
+               "failed_runs": [{"run_id": 7, "data_source_id": "nabers-nmef", "started_at": "2027-01-04T20:17:05", "error": "HTTP 503 | retry"}],
+               "pending_reviews": [{"run_id": 8, "data_source_id": "rebuilt", "started_at": "2027-01-04T20:18:00",
+                                    "counts": {"new": 1, "changed": 0, "requires_review": 1}, "unmatched": 0}],
+               "documents_expiring": [{"external_id": "S-P-1", "version": "1", "data_source_id": "epd-australasia",
+                                       "valid_until": "2026-12-01", "state": "expired", "days_left": -34, "active_datasets": 2}],
+               "import_status": [{"data_source_id": "rebuilt", "active_datasets": 10, "last_successful_run_at": None,
+                                  "last_approved_at": None, "last_failed_at": None}],
+               "quality_counts": {"outlier": 1}}
+        text = monitor.markdown(rep)
+        self.assertEqual(monitor.alerts(rep), 3)
+        self.assertIn("**3 items need attention**: 1 failed import, 1 import awaiting review, 1 expired document still in use", text)
+        self.assertIn("| #7 | nabers-nmef | 2027-01-04 20:17 | HTTP 503 \\| retry |", text)
+        self.assertIn("| S-P-1 1 | epd-australasia | 2026-12-01 | expired | -34 | 2 |", text)
+        quiet = dict(rep, failed_runs=[], pending_reviews=[], documents_expiring=[])
+        self.assertEqual(monitor.alerts(quiet), 0)
+        self.assertIn("Nothing needs attention.", monitor.markdown(quiet))
 
 
 class Readers(unittest.TestCase):

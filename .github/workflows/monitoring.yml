@@ -1,0 +1,126 @@
+# Scheduled source monitoring (stage 7).
+#
+# Once a week: runs the source connectors against the registry database, either
+# as dry runs (validate and classify, then roll back) or staging new and
+# changed records for review. It never approves or publishes anything: a
+# maintainer reviews staged runs in the maintainer console or with the CLI.
+# Then it writes the monitoring report and opens, updates or closes the
+# GitHub issue labelled registry-monitoring.
+#
+# Configuration (Settings > Secrets and variables > Actions), see docs/administration.md:
+#   secret   REGISTRY_DATABASE_URL   connection string of the registry database
+#                                    (without it the workflow does nothing)
+#   variable REGISTRY_IMPORT_MODE    "stage" to stage records; anything else, or unset: dry run
+name: Registry monitoring
+
+on:
+  schedule:
+    - cron: "17 20 * * 0"   # Sundays 20:17 UTC (Monday morning in Australia)
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "Imports: dry-run (nothing is staged) or stage (records wait for review)"
+        type: choice
+        options: [dry-run, stage]
+        default: dry-run
+      days:
+        description: "Expiry warning window, in days"
+        default: "90"
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: registry-monitoring
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    outputs:
+      configured: ${{ steps.config.outputs.configured }}
+    steps:
+      - id: config
+        env:
+          DATABASE_URL: ${{ secrets.REGISTRY_DATABASE_URL }}
+        run: |
+          if [ -n "$DATABASE_URL" ]; then
+            echo "configured=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "configured=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::REGISTRY_DATABASE_URL is not set: monitoring skipped (docs/administration.md)"
+          fi
+
+  monitor:
+    needs: check
+    if: needs.check.outputs.configured == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      DATABASE_URL: ${{ secrets.REGISTRY_DATABASE_URL }}
+      MODE: ${{ github.event_name == 'workflow_dispatch' && inputs.mode || (vars.REGISTRY_IMPORT_MODE == 'stage' && 'stage' || 'dry-run') }}
+      DAYS: ${{ inputs.days || '90' }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install the PostgreSQL client and pdftotext
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q postgresql-client poppler-utils
+
+      # Each import runs on its own: one failing source does not stop the others.
+      # A failure is recorded in the database (staging mode) and shows in the report.
+      - name: "Import: NABERS (newest release on the publication page)"
+        id: nabers
+        continue-on-error: true
+        run: python -m ingestion run nabers --latest $([ "$MODE" = stage ] || echo --dry-run)
+
+      - name: "Import: Rebuilt PCFs (curated reports, to detect revisions)"
+        id: rebuilt
+        continue-on-error: true
+        run: python -m ingestion run rebuilt-pcf --mapped $([ "$MODE" = stage ] || echo --dry-run)
+
+      # AusLCI and EPD Australasia are not fetched automatically: AusLCI files
+      # need a signed-in download, and EPD Australasia's terms do not allow
+      # automated retrieval. They are imported by a maintainer (docs/ingestion.md).
+
+      - name: Monitoring report
+        run: |
+          python -m ingestion monitor --days "$DAYS" > report.md
+          python -m ingestion --json monitor --days "$DAYS" > report.json
+          {
+            echo
+            echo "---"
+            echo "Imports this run ($MODE): NABERS ${{ steps.nabers.outcome }}, Rebuilt ${{ steps.rebuilt.outcome }}."
+            echo "[Workflow run]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID)"
+          } >> report.md
+          cat report.md >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Open, update or close the monitoring issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          IMPORT_FAILED: ${{ steps.nabers.outcome == 'failure' || steps.rebuilt.outcome == 'failure' }}
+        run: |
+          alerts=$(jq '(.failed_runs | length) + (.pending_reviews | length) + (.documents_expiring | length)' report.json)
+          # a dry run records no failure in the database: count it here
+          if [ "$IMPORT_FAILED" = "true" ] && [ "$MODE" != stage ]; then alerts=$((alerts + 1)); fi
+          issue=$(gh issue list --label registry-monitoring --state open --json number --jq '.[0].number // empty')
+          if [ "$alerts" -gt 0 ]; then
+            gh label create registry-monitoring --color B60205 \
+              --description "Registry imports, reviews or documents that need a maintainer" 2>/dev/null || true
+            if [ -n "$issue" ]; then
+              gh issue edit "$issue" --title "Registry monitoring: $alerts item(s) need attention" --body-file report.md
+              gh issue comment "$issue" --body "Report updated $(date -u +%F): $alerts item(s) need attention."
+            else
+              gh issue create --label registry-monitoring \
+                --title "Registry monitoring: $alerts item(s) need attention" --body-file report.md
+            fi
+          elif [ -n "$issue" ]; then
+            gh issue comment "$issue" --body-file report.md
+            gh issue close "$issue" --reason completed
+          fi

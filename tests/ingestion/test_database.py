@@ -7,7 +7,8 @@ database you want to keep. They run only when INGESTION_DB_TESTS=1:
     INGESTION_DB_TESTS=1 DATABASE_URL=postgresql://.../ingestion_check python -m unittest discover -s tests/ingestion
 
 Covered: staging, the review queue, approval with reviewer and time recorded,
-re-import without duplicates, a changed value, a new document version that
+re-import without duplicates, a changed value (a new coefficient superseding
+the old one), a new document version that
 supersedes the old one (never deleting it), the review gate for PDF values,
 atomic publication, dry runs and refused data sources.
 """
@@ -102,15 +103,25 @@ class Publication(unittest.TestCase):
         db.query(f"SELECT ingestion.approve({s['run']['id']}, 'Test Reviewer')")
         self.assertEqual(total(), start_total + 3)
 
-        # 3. a corrected value in the same version updates the coefficient in place
+        # 3. a corrected value in the same version: a new coefficient supersedes the
+        #    published one, which is kept unchanged (corrections never overwrite)
         rows = [("Asphalt", "Asphalt", "tonne", 121.0), ("Concrete in-situ", "≤10 MPa", "m³", 300)]
         s = self.nabers("v1b.xlsx", fixtures.nabers_xlsx("2099.1", serial("2099-01-01"), rows))
         changed = [r for r in s["records"] if r["change"] == "changed"]
         self.assertEqual(len(changed), 1)
         self.assertEqual(set(changed[0]["changed_fields"]), {"declared_value", "gwp_value"})
-        db.query(f"SELECT ingestion.approve({s['run']['id']}, 'Test Reviewer')")
-        self.assertEqual(self.coefficients("2099.1")["Asphalt: Asphalt"]["gwp"], 0.121)
-        self.assertEqual(total(), start_total + 3)
+        old_id = changed[0]["published_coefficient_id"]
+        s = db.query(f"SELECT ingestion.approve({s['run']['id']}, 'Test Reviewer')")
+        self.assertEqual(s["run"]["counts"]["corrected"], 1)
+        old = scalar(f"SELECT jsonb_build_object('status', status, 'gwp', gwp_value, 'by', superseded_by) "
+                     f"FROM carbon_coefficient WHERE id = '{old_id}'")
+        new = scalar(f"SELECT jsonb_build_object('status', status, 'gwp', gwp_value) FROM carbon_coefficient "
+                     f"WHERE id = '{old['by']}'")
+        self.assertEqual((old["status"], old["gwp"], new["status"], new["gwp"]), ("superseded", 0.1205, "active", 0.121))
+        self.assertEqual(scalar(f"SELECT string_agg(action, ',' ORDER BY id) FROM admin.change_log "
+                                f"WHERE entity_type = 'coefficient' AND entity_id IN ('{old_id}', '{old['by']}') "
+                                f"AND action <> 'imported'"), "superseded,corrected (re-import)")
+        self.assertEqual(total(), start_total + 4)
 
         # 4. a new version is a new document; publishing it supersedes the earlier version
         s = self.nabers("v2.xlsx", fixtures.nabers_xlsx("2099.2", serial("2099-06-01"), rows))
@@ -119,14 +130,14 @@ class Publication(unittest.TestCase):
         self.assertEqual((s["run"]["counts"]["documents_added"], s["run"]["counts"]["superseded"]), (1, 3))
         self.assertEqual({v["status"] for v in self.coefficients("2099.1").values()}, {"superseded"})
         self.assertEqual({v["status"] for v in self.coefficients("2099.2").values()}, {"active"})
-        self.assertEqual(total(), start_total + 5)
+        self.assertEqual(total(), start_total + 6)
         self.assertEqual(scalar("SELECT count(*) FROM source_document WHERE external_id = 'NABERS-NMEF'"), 3)
 
         # 5. a rejected run publishes nothing and records who closed it
         s = self.nabers("v3.xlsx", fixtures.nabers_xlsx("2099.3", serial("2099-09-01"), rows))
         s = db.query(f"SELECT ingestion.reject({s['run']['id']}, 'Test Reviewer', 'test')")
         self.assertEqual((s["run"]["outcome"], s["run"]["reviewed_by"]), ("rejected", "Test Reviewer"))
-        self.assertEqual(total(), start_total + 5)
+        self.assertEqual(total(), start_total + 6)
 
     def test_review_gate_and_atomic_publication(self):
         import json

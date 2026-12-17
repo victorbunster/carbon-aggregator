@@ -106,20 +106,24 @@ Add `--json` before the command for machine-readable output.
 ```
 python -m ingestion approve <run> --by "<name>" [--note "..."] [--reviewed]
 python -m ingestion reject  <run> --by "<name>" [--note "..."]
+python -m ingestion exclude <record> --by "<name>" --reason "..."
 ```
+
+The same review can be done in the maintainer console ([administration.md](administration.md)). Every action is recorded in the change log.
 
 Approval publishes a run's **new** and **changed** records in one transaction (`ingestion.approve`):
 
 1. It classifies the run again, because the published data may have changed since staging.
 2. It refuses the run if any record needs review (values extracted from a PDF, or manual entries) and `--reviewed` is not given. Check each such value against its source before confirming.
 3. It finds or creates the manufacturer by (name, country), the product by (manufacturer, name), and the document by (data source, external id, version). It never creates a material.
-4. It inserts new coefficients with their modules and updates changed ones in place.
-5. It marks the earlier versions' coefficients as superseded (see below).
-6. It records the reviewer, the time, the note and the counts on the run.
+4. It inserts new coefficients with their modules. A **changed** record becomes a new coefficient: the published one is kept, marked `superseded` and linked to it (`superseded_by`). Published values are never overwritten.
+5. It marks the earlier versions' coefficients as superseded, each linked to the matching record of the new version (see below).
+6. It records the registry check of each published record (`coefficient_verification`): `match` when the values needed review and the reviewer confirmed it, otherwise `approved` (approved as a run).
+7. It records the reviewer, the time, the note and the counts on the run, and writes the change history.
 
 If anything fails, the whole publication is rolled back and the run stays `staged`. Published data is never touched by a failed run.
 
-Unmatched and rejected records stay in staging. To publish an unmatched record, give it a material with `match`, which re-classifies the run. Then approve.
+Unmatched and rejected records stay in staging. To publish an unmatched record, give it a material with `match`, which re-classifies the run. Then approve. To leave a record out of a run, `exclude` it with a reason.
 
 ## Re-imports, changes and new versions
 
@@ -138,7 +142,8 @@ So re-importing the files the real dataset was built from finds every published 
 | Situation | What happens |
 |---|---|
 | The same file again | Its hash matches a published document or an approved run, so it is skipped |
-| Same version, corrected value | The record is `changed`; approval updates the coefficient in place |
+| Same version, corrected value | The record is `changed`; approval publishes it as a new coefficient that supersedes the published one, which is kept |
+| A record a maintainer withdrew or superseded | The record is `retired`: an import does not bring it back. Correct the active successor instead |
 | A new version of a document | A new document. Approval marks the active coefficients of the same series' earlier versions as `superseded`. They are never deleted, and stay queryable as history. |
 
 **What a series is.** A series is `source_attributes.document_series` where it is set. Otherwise it is the external id, with any version suffix such as `:002` removed (the International EPD System form, `EPD-IES-0025330:002`). An older version never supersedes a newer one: publication dates are compared.
@@ -245,4 +250,4 @@ CI runs the offline tests in the `files` job, and the database tests in the `pos
 - **No structured EPD connector yet.** It needs Downstream API approval from the International EPD System.
 - **PDF extraction is a prototype.** EPDs and PCFs not in the mapping are read heuristically and need a maintainer to check every value and supply the EPD's URL.
 - **The AusLCI browse-table document** (`AUSLCI-EF`, 4 processes) has no connector. Those values can be replaced from the general V48 spreadsheet, which also needs an account.
-- **Scheduling, expiry alerts and a review page** belong to stage 7. Imports are run by hand from the command line.
+- **Scheduled imports cover NABERS and Rebuilt only** (`run nabers --latest`, `run rebuilt-pcf --mapped`; [administration.md](administration.md#scheduled-imports-monitoring-and-alerts)). AusLCI and EPD Australasia are imported by hand.

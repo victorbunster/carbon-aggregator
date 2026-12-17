@@ -11,7 +11,9 @@ The registry's public API is a read-only JSON API for carbon calculators, BIM to
 | `/materials/{id}/datasets` | `/rest/v1/rpc/material_datasets?material_id={id}` | Every dataset of a material, with provenance |
 | `/materials/{id}/products` | `/rest/v1/rpc/material_products?material_id={id}` | Product-specific options (EPDs, PCFs) for a project, ranked |
 | `/materials/{id}/factor` | `/rest/v1/rpc/material_factor?material_id={id}` | The selected coefficient for a project, with the reason |
-| `/datasets/{id}` | `/rest/v1/datasets?coefficient_id=eq.{id}` | One dataset |
+| `/datasets/{id}` | `/rest/v1/datasets?coefficient_id=eq.{id}` | One dataset, in any status |
+| `/datasets/{id}/history` | `/rest/v1/rpc/dataset_history?coefficient_id={id}` | Its change history: created, imported, corrected, superseded, withdrawn, verified |
+| `/material_classifications` | `/rest/v1/material_classifications` | Uniclass, NATSPEC and IFC codes of the materials |
 | reference lists | `/rest/v1/categories`, `/geographies`, `/gwp_indicators`, `/lifecycle_modules`, `/source_types` | Controlled vocabularies |
 
 The base URL is the Supabase project URL, e.g. `https://<project-ref>.supabase.co`, or `http://127.0.0.1:54321` for a local `supabase start`.
@@ -21,7 +23,7 @@ The base URL is the Supabase project URL, e.g. `https://<project-ref>.supabase.c
 ## Access
 
 - **Read-only, public key only.** Send the project's public **anon / publishable** key in the `apikey` header. With legacy JWT-style keys (`eyJ…`), also send it as `Authorization: Bearer <key>`. Never put the `service_role` / secret key in an application: it bypasses every restriction.
-- **Only `api_v1` is exposed.** The tables in `public` are not reachable through the API, and the API role has no privileges on them. All writes are rejected.
+- **Only `api_v1` is public.** The tables in `public` are not reachable through the API, and the API roles have no privileges on them. All writes are rejected. The other exposed schema, `admin_v1`, is the maintainer API: it refuses anyone who is not a signed-in maintainer ([administration.md](administration.md)).
 - **CORS** is open: the Supabase API gateway answers preflight requests and sends `Access-Control-Allow-Origin: *`, so browser applications on any origin can call the API directly.
 
 ## Conventions
@@ -119,6 +121,7 @@ Ordered by name. Fields:
 | `functional_unit` | The unit its values are given per |
 | `dataset_count` | Active datasets |
 | `product_dataset_count` | Active product-specific datasets (EPDs and PCFs) |
+| `classifications` | Codes in external schemes: an array of `{scheme, scheme_version, code, title}`, with `scheme` one of `Uniclass`, `NATSPEC`, `IFC`; `[]` when none is mapped |
 
 ```json
 [{
@@ -130,7 +133,8 @@ Ordered by name. Fields:
   "category_path": "Timber > Engineered timber",
   "functional_unit": "m3",
   "dataset_count": 1,
-  "product_dataset_count": 1
+  "product_dataset_count": 1,
+  "classifications": []
 }]
 ```
 
@@ -167,6 +171,8 @@ Fields (the **dataset** fields, shared by every endpoint that returns a dataset)
 | Source | `source_type`, `source_priority`, `data_source_id`, `data_source_name`, `publisher`, `licence`, `redistribution` (`allowed`, `restricted`, `unknown`), `attribution` |
 | Document | `source_document_id`, `source_identifier` (e.g. the EPD number), `document_title`, `dataset_version`, `standard`, `pcr`, `third_party_verified`, `publication_date`, `valid_from`, `valid_until`, `source_url` |
 | Record | `source_record_id`, `source_record_name`, `retrieved_at`, `source_attributes`, `document_attributes` (source-specific fields, verbatim) |
+| Status history | `superseded_by` (the dataset that replaces it, after a correction or a new document version), `status_reason`, `status_changed_at` |
+| Registry check | `registry_checked_by`, `registry_checked_on`, `registry_check_result` (`match`: checked value by value against the source; `approved`: an automated import approved as a run; null: not yet checked). Separate from `third_party_verified`, which is the source's own verification |
 
 Errors: unknown material → 404; unknown `geography`, `indicator` or `source_type` → 400.
 
@@ -292,9 +298,42 @@ The full meaning of each field is in [selection-rules.md §6](selection-rules.md
 
 Errors: unknown material, product or dataset → 404; invalid `location`, `assessment_date`, `indicator`, `modules` or `unit`, a product or dataset of another material, or both `product_id` and `coefficient_id` → 400.
 
+## `GET /datasets/{id}/history`
+
+`/rest/v1/rpc/dataset_history?coefficient_id={id}`
+
+The change history of a dataset. It includes:
+
+- the dataset's own events;
+- the events of its source document;
+- the correction that replaced it, if any (its `corrected` event links back through `related_id`).
+
+Oldest first.
+
+| Field | |
+|---|---|
+| `occurred_at` | When |
+| `entity_type`, `entity_id` | `coefficient` or `document`, and its id |
+| `action` | `created`, `imported`, `corrected`, `corrected (re-import)`, `superseded`, `withdrawn`, `verified`, `updated` (document metadata) |
+| `actor` | Who: a maintainer's name, or the import (never an email) |
+| `reason` | Why, as recorded |
+| `related_id` | For `superseded`, the replacing dataset; for `corrected`, the dataset it corrects |
+| `run_id` | The import run, if the change came from one |
+
+```json
+[{"occurred_at": "2026-12-17T03:12:09Z", "entity_type": "coefficient", "entity_id": "coef-0002", "action": "imported",
+  "actor": "real dataset (real_data/registry.json)", "reason": "Curated real dataset, checked twice against the sources (…)", "related_id": null, "run_id": null},
+ {"occurred_at": "2027-02-01T22:40:51Z", "entity_type": "coefficient", "entity_id": "coef-0002", "action": "superseded",
+  "actor": "A. Maintainer", "reason": "Declared value mistyped (p. 12)", "related_id": "0195…", "run_id": null},
+ {"occurred_at": "2027-02-01T22:40:51Z", "entity_type": "coefficient", "entity_id": "0195…", "action": "corrected",
+  "actor": "A. Maintainer", "reason": "Declared value mistyped (p. 12)", "related_id": "coef-0002", "run_id": null}]
+```
+
+Errors: unknown dataset → 404.
+
 ## Reference lists
 
-Plain views; sort them with `order=`: `categories` (`id`, `parent_id`, `name`, `description`, `path`, `depth`), `geographies` (`code`, `name`, `parent_code`, `is_australian`), `gwp_indicators` (`code`, `name`, `includes_biogenic`, `description`), `lifecycle_modules` (`code`, `stage`, `name`, `sort_order`), `source_types` (`code`, `name`, `priority_rank`, `description`). Also `materials` and `datasets`, with the fields above, for lookups by id and custom filters.
+Plain views; sort them with `order=`: `categories` (`id`, `parent_id`, `name`, `description`, `path`, `depth`), `geographies` (`code`, `name`, `parent_code`, `is_australian`), `gwp_indicators` (`code`, `name`, `includes_biogenic`, `description`), `lifecycle_modules` (`code`, `stage`, `name`, `sort_order`), `source_types` (`code`, `name`, `priority_rank`, `description`), `material_classifications` (`material_id`, `material_name`, `scheme`, `scheme_version`, `code`, `title`, `notes`). Also `materials` and `datasets`, with the fields above, for lookups by id and custom filters.
 
 ---
 
@@ -401,11 +440,11 @@ const { data: dataset } = await registry.from("datasets").select("*").eq("coeffi
 
 ## Setting up the API
 
-**Local:** `supabase start` serves it at `http://127.0.0.1:54321/rest/v1/`. [supabase/config.toml](../supabase/config.toml) exposes `api_v1` only, with `max_rows = 1000`.
+**Local:** `supabase start` serves it at `http://127.0.0.1:54321/rest/v1/`. [supabase/config.toml](../supabase/config.toml) exposes `api_v1` and the maintainer API `admin_v1` (refused to anyone who is not a signed-in maintainer), with `max_rows = 1000`.
 
 **Hosted Supabase project:** after `supabase db push`, set the same in the dashboard, which does not read `config.toml`. Under **Project Settings → Data API**:
 
-- **Exposed schemas:** `api_v1` only. Remove `public` (and `graphql_public` if listed).
+- **Exposed schemas:** `api_v1` and `admin_v1`. Remove `public` (and `graphql_public` if listed).
 - **Max rows:** 1000.
 
 The migration already removes the API roles' access to the `public` tables, so they stay private even if `public` were exposed by mistake.

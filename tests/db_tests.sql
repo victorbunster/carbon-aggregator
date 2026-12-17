@@ -72,7 +72,9 @@ PERFORM pg_temp.expect_eq('row-level security on every table',
   $q$SELECT count(*) FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
      WHERE n.nspname = 'public' AND c.relkind = 'r' AND NOT c.relrowsecurity$q$, '0');
 PERFORM pg_temp.expect_eq('every table has a public read policy',
-  $q$SELECT count(DISTINCT tablename) FROM pg_policies WHERE schemaname = 'public' AND cmd = 'SELECT'$q$, '12');
+  $q$SELECT count(*) FROM pg_tables t WHERE t.schemaname = 'public'
+     AND NOT EXISTS (SELECT 1 FROM pg_policies p WHERE p.schemaname = 'public' AND p.tablename = t.tablename
+                     AND p.cmd = 'SELECT')$q$, '0');
 PERFORM pg_temp.expect_eq('no policy allows writes',
   $q$SELECT count(*) FROM pg_policies WHERE schemaname = 'public' AND cmd <> 'SELECT'$q$, '0');
 PERFORM pg_temp.expect_eq('view runs with the caller''s permissions',

@@ -1,0 +1,624 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex">
+<meta http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src https: http://127.0.0.1:* http://localhost:*; img-src data:; base-uri 'none'; form-action 'none'">
+<title>Carbon Aggregator: maintainer console</title>
+<style>
+  :root {
+    --bg: #f7f7f5; --surface: #ffffff; --surface-2: #f0f0ec; --border: #deded8;
+    --text: #1d1d1b; --muted: #66665f; --accent: #1f6f5c; --accent-soft: #e1f0eb;
+    --warn: #8a5a00; --warn-soft: #fbf1dc; --danger: #a63a2b; --danger-soft: #f8e3df;
+    --radius: 10px; --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #161715; --surface: #1f201e; --surface-2: #2a2b28; --border: #383935;
+      --text: #ececE8; --muted: #a3a39b; --accent: #6cc4a8; --accent-soft: #1e3a32;
+      --warn: #e5b45a; --warn-soft: #3a2f18; --danger: #e8806f; --danger-soft: #3b211c;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text);
+         font: 14px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  a { color: var(--accent); }
+  .wrap { max-width: 1180px; margin: 0 auto; padding: 20px 20px 64px; }
+  header { display: flex; flex-wrap: wrap; gap: 8px 24px; align-items: baseline; justify-content: space-between; }
+  header h1 { margin: 0; font-size: 22px; letter-spacing: -0.01em; }
+  header .who { color: var(--muted); }
+  h2 { font-size: 16px; margin: 20px 0 8px; }
+  h3 { font-size: 14px; margin: 16px 0 6px; }
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; margin: 12px 0; }
+  .muted { color: var(--muted); }
+  .small { font-size: 12.5px; }
+  .notice { padding: 10px 14px; border-radius: var(--radius); background: var(--warn-soft); color: var(--warn); }
+  .error { padding: 10px 14px; border-radius: var(--radius); background: var(--danger-soft); color: var(--danger); white-space: pre-wrap; }
+  .ok { padding: 10px 14px; border-radius: var(--radius); background: var(--accent-soft); color: var(--accent); }
+  select, input, textarea, button { font: inherit; color: inherit; }
+  input, select, textarea { background: var(--surface); border: 1px solid var(--border); border-radius: 6px; padding: 5px 8px; }
+  input[type=checkbox] { padding: 0; }
+  textarea { font-family: var(--mono); font-size: 12.5px; width: 100%; min-height: 90px; }
+  button { cursor: pointer; border: 1px solid var(--border); background: var(--surface); border-radius: 6px; padding: 5px 12px; }
+  button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  button.danger { border-color: var(--danger); color: var(--danger); }
+  button:disabled { opacity: .5; cursor: default; }
+  @media (prefers-color-scheme: dark) { button.primary { color: #10201b; } }
+  .row { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; }
+  .grow { flex: 1 1 240px; }
+  label.field { display: grid; gap: 2px; font-size: 12.5px; color: var(--muted); }
+  label.field input, label.field select { color: var(--text); font-size: 14px; }
+  .tabs { display: flex; flex-wrap: wrap; gap: 2px; border-bottom: 1px solid var(--border); margin: 16px 0; }
+  .tabs button { border: none; background: none; border-radius: 0; padding: 9px 12px; color: var(--muted);
+                 border-bottom: 2px solid transparent; margin-bottom: -1px; }
+  .tabs button[aria-selected=true] { color: var(--text); border-bottom-color: var(--accent); font-weight: 600; }
+  .tabs .count { font-size: 11.5px; background: var(--surface-2); border-radius: 999px; padding: 0 6px; margin-left: 4px; }
+  table { border-collapse: collapse; width: 100%; font-size: 13px; }
+  th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--border); vertical-align: top; }
+  th { font-weight: 600; color: var(--muted); font-size: 12px; white-space: nowrap; }
+  td.num { font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .scroll { overflow-x: auto; }
+  .badge { font-size: 11.5px; padding: 1px 7px; border-radius: 999px; background: var(--surface-2); border: 1px solid var(--border); white-space: nowrap; }
+  .badge.new, .badge.active, .badge.approved, .badge.match { background: var(--accent-soft); color: var(--accent); border-color: transparent; }
+  .badge.changed, .badge.unmatched, .badge.staged, .badge.expiring { background: var(--warn-soft); color: var(--warn); border-color: transparent; }
+  .badge.rejected, .badge.failed, .badge.withdrawn, .badge.expired { background: var(--danger-soft); color: var(--danger); border-color: transparent; }
+  code, .mono { font-family: var(--mono); font-size: 12px; }
+  .kv { display: grid; grid-template-columns: 180px 1fr; gap: 3px 12px; font-size: 13px; }
+  .kv dt { color: var(--muted); }
+  .kv dd { margin: 0; overflow-wrap: anywhere; }
+  .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px; }
+  .stat { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 10px 14px; }
+  .stat b { display: block; font-size: 22px; font-variant-numeric: tabular-nums; }
+  .stat.alert b { color: var(--danger); }
+  .stat.warn b { color: var(--warn); }
+  details summary { cursor: pointer; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Carbon Aggregator · maintainer console</h1>
+    <div class="row"><span class="who" id="who"></span><button id="signout" hidden>Sign out</button></div>
+  </header>
+  <p class="muted small">Review imports, correct and withdraw datasets, and follow the monitoring and data-quality reports.
+    Every action runs a database function that checks you are on the maintainer list and records who, what, when and why.
+    Published values are never overwritten: a correction is a new dataset that supersedes the old one.
+    See <a href="https://github.com/victorbunster/carbon-aggregator/blob/main/docs/administration.md">docs/administration.md</a>.</p>
+  <div id="flash"></div>
+
+  <!-- Connection and sign-in -->
+  <section id="connect" class="card" hidden>
+    <h2 style="margin-top:0">Project</h2>
+    <p class="muted small">The project URL and its anon (publishable) key, from the Supabase dashboard (Project Settings &gt; API).
+      Never enter the service-role key here. Stored in this browser only.</p>
+    <div class="row">
+      <label class="field grow">Project URL <input id="cfg-url" placeholder="https://abcdefgh.supabase.co" autocomplete="off"></label>
+      <label class="field grow">Anon key <input id="cfg-key" placeholder="eyJ… or sb_publishable_…" autocomplete="off"></label>
+      <button id="cfg-save">Save</button>
+    </div>
+    <h2>Sign in</h2>
+    <p class="muted small">Maintainers only: a sign-in link is sent to emails already registered by the project owner. There is no sign-up.</p>
+    <div class="row">
+      <label class="field grow">Email <input id="email" type="email" autocomplete="email"></label>
+      <button class="primary" id="send-link">Email me a sign-in link</button>
+    </div>
+  </section>
+
+  <!-- Console -->
+  <section id="console" hidden>
+    <nav class="tabs" role="tablist" id="tabs"></nav>
+    <div id="view"></div>
+  </section>
+</div>
+
+<script>
+"use strict";
+// ---------------------------------------------------------------- utilities
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const date = (v) => v ? String(v).slice(0, 10) : "—";
+const time = (v) => v ? new Date(v).toLocaleString("en-AU", { dateStyle: "medium", timeStyle: "short" }) : "—";
+const badge = (v) => v == null ? "" : `<span class="badge ${esc(v)}">${esc(v)}</span>`;
+const json = (v) => `<code>${esc(JSON.stringify(v))}</code>`;
+function flash(kind, msg) {
+  $("flash").innerHTML = msg ? `<div class="${kind}">${esc(msg)}</div>` : "";
+  if (msg) window.scrollTo({ top: 0, behavior: "smooth" });
+}
+function table(rows, cols, empty = "Nothing to show.") {
+  if (!rows || !rows.length) return `<p class="muted">${esc(empty)}</p>`;
+  return `<div class="scroll"><table><thead><tr>${cols.map((c) => `<th>${esc(c[0])}</th>`).join("")}</tr></thead><tbody>${
+    rows.map((r) => `<tr>${cols.map((c) => `<td${c[2] ? ` class="${c[2]}"` : ""}>${c[1](r)}</td>`).join("")}</tr>`).join("")
+  }</tbody></table></div>`;
+}
+const ask = (msg) => { const v = window.prompt(msg); return v == null ? null : v.trim(); };
+
+// ---------------------------------------------------------------- configuration and session
+const cfg = { get url() { return (localStorage.getItem("ca-admin-url") || "").replace(/\/+$/, ""); },
+              get key() { return localStorage.getItem("ca-admin-key") || ""; } };
+let session = JSON.parse(sessionStorage.getItem("ca-admin-session") || "null");
+function saveSession(s) {
+  session = s ? { access_token: s.access_token, refresh_token: s.refresh_token,
+                  expires_at: s.expires_at ? Number(s.expires_at) : Math.floor(Date.now() / 1000) + Number(s.expires_in || 3600) } : null;
+  if (session) sessionStorage.setItem("ca-admin-session", JSON.stringify(session));
+  else sessionStorage.removeItem("ca-admin-session");
+}
+
+// The magic link returns with the session (or an error) in the URL fragment.
+(function readRedirect() {
+  if (!location.hash || location.hash.length < 2) return;
+  const p = new URLSearchParams(location.hash.slice(1));
+  history.replaceState(null, "", location.pathname + location.search);  // tokens never stay in the address bar
+  if (p.get("access_token")) saveSession(Object.fromEntries(p));
+  else if (p.get("error_description")) flash("error", "Sign-in failed: " + p.get("error_description"));
+})();
+
+async function auth(path, body, token) {
+  const res = await fetch(`${cfg.url}/auth/v1/${path}`, {
+    method: "POST", headers: { apikey: cfg.key, "Content-Type": "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+    body: JSON.stringify(body || {}) });
+  const text = await res.text();
+  const data = text ? JSON.parse(text) : {};
+  if (!res.ok) throw new Error(data.msg || data.error_description || data.message || `HTTP ${res.status}`);
+  return data;
+}
+
+async function token() {
+  if (!session) throw new Error("Not signed in.");
+  if (session.expires_at - 60 < Date.now() / 1000) {
+    try { saveSession(await auth("token?grant_type=refresh_token", { refresh_token: session.refresh_token })); }
+    catch (e) { saveSession(null); render(); throw new Error("Your session has expired: sign in again."); }
+  }
+  return session.access_token;
+}
+
+// Calls a database function through the REST API. admin_v1 is the maintainer API;
+// api_v1 is the public API (read with the maintainer's session as well).
+async function rpc(fn, args = {}, schema = "admin_v1") {
+  const res = await fetch(`${cfg.url}/rest/v1/rpc/${fn}`, {
+    method: "POST",
+    headers: { apikey: cfg.key, Authorization: `Bearer ${await token()}`, "Content-Type": "application/json",
+               "Content-Profile": schema, "Accept-Profile": schema },
+    body: JSON.stringify(args) });
+  const text = await res.text();
+  let data = text ? JSON.parse(text) : null;
+  if (!res.ok) {
+    let msg = data && (data.message || data.msg) || `HTTP ${res.status}`;
+    try { const inner = JSON.parse(msg); msg = [inner.message, inner.hint].filter(Boolean).join(" "); } catch { /* plain message */ }
+    if (res.status === 401) { saveSession(null); render(); }
+    throw new Error(msg);
+  }
+  return data;
+}
+async function apiGet(path) {
+  const res = await fetch(`${cfg.url}/rest/v1/${path}`, {
+    headers: { apikey: cfg.key, Authorization: `Bearer ${await token()}`, "Accept-Profile": "api_v1" } });
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.message || `HTTP ${res.status}`);
+  return data;
+}
+
+// Runs an action, reports the outcome, and refreshes the view.
+async function act(label, fn) {
+  try { flash("", ""); const r = await fn(); flash("ok", label); await show(current.tab, current.arg); return r; }
+  catch (e) { flash("error", `Not done: ${e.message}`); }
+}
+
+// ---------------------------------------------------------------- views
+const TABS = [["overview", "Overview"], ["runs", "Imports"], ["queue", "Matching queue"], ["datasets", "Datasets"],
+              ["documents", "Documents"], ["quality", "Data quality"], ["classification", "Classification"], ["history", "Change log"]];
+let current = { tab: "overview", arg: null };
+let materials = null;
+async function materialList() {
+  if (!materials) materials = await apiGet("materials?select=id,name,functional_unit&order=id");
+  return materials;
+}
+function materialOptions() {
+  return `<datalist id="material-ids">${(materials || []).map((m) => `<option value="${esc(m.id)}">${esc(m.name)} (${esc(m.functional_unit)})</option>`).join("")}</datalist>`;
+}
+
+async function show(tab, arg = null) {
+  current = { tab, arg };
+  $("tabs").querySelectorAll("button").forEach((b) => b.setAttribute("aria-selected", b.dataset.tab === tab));
+  $("view").innerHTML = `<p class="muted">Loading…</p>`;
+  try { $("view").innerHTML = await VIEWS[tab](arg); bind(tab, arg); }
+  catch (e) { $("view").innerHTML = `<div class="error">${esc(e.message)}</div>`; }
+}
+
+const VIEWS = {
+  async overview() {
+    const days = Number(localStorage.getItem("ca-admin-days") || 90);
+    const o = await rpc("overview", { days });
+    const q = o.quality_counts || {};
+    const qTotal = Object.values(q).reduce((a, b) => a + b, 0);
+    const expired = o.documents_expiring.filter((d) => d.state === "expired").length;
+    return `
+      <div class="stats">
+        <div class="stat ${o.failed_runs.length ? "alert" : ""}"><b>${o.failed_runs.length}</b>failed imports</div>
+        <div class="stat ${o.pending_reviews.length ? "warn" : ""}"><b>${o.pending_reviews.length}</b>imports awaiting review</div>
+        <div class="stat ${expired ? "alert" : ""}"><b>${expired}</b>expired documents in use</div>
+        <div class="stat ${o.documents_expiring.length - expired ? "warn" : ""}"><b>${o.documents_expiring.length - expired}</b>expiring within ${days} days</div>
+        <div class="stat"><b>${qTotal}</b>data-quality issues</div>
+      </div>
+      <h2>Imports by source</h2>
+      ${table(o.import_status, [["Source", (r) => `<b>${esc(r.name)}</b><br><span class="muted mono">${esc(r.data_source_id)}</span>`],
+        ["Active datasets", (r) => esc(r.active_datasets), "num"], ["Last run", (r) => time(r.last_run_at)],
+        ["Last successful", (r) => time(r.last_successful_run_at)], ["Last approved", (r) => time(r.last_approved_at)],
+        ["Last failure", (r) => r.last_failed_at ? `<span class="badge failed">${time(r.last_failed_at)}</span>` : "—"],
+        ["Awaiting review", (r) => r.runs_awaiting_review ? badge("staged") + " " + esc(r.runs_awaiting_review) : "—"]])}
+      <h2>Failed imports</h2>
+      ${table(o.failed_runs, [["Run", (r) => `<a href="#" data-run="${esc(r.run_id)}">#${esc(r.run_id)}</a>`], ["Source", (r) => esc(r.data_source_id)],
+        ["When", (r) => time(r.started_at)], ["Error", (r) => `<span class="mono">${esc(r.error)}</span>`]], "No unresolved failures.")}
+      <h2>Awaiting review</h2>
+      ${table(o.pending_reviews, [["Run", (r) => `<a href="#" data-run="${esc(r.run_id)}">#${esc(r.run_id)}</a>`], ["Source", (r) => esc(r.data_source_id)],
+        ["Staged", (r) => time(r.started_at)], ["New", (r) => esc(r.counts.new), "num"], ["Changed", (r) => esc(r.counts.changed), "num"],
+        ["Unmatched", (r) => esc(r.unmatched), "num"], ["Need value review", (r) => esc(r.counts.requires_review), "num"]], "No imports waiting.")}
+      <h2>Documents expired or expiring <span class="muted small">(with active datasets; window
+        <select id="days">${[30, 60, 90, 180, 365].map((d) => `<option ${d === days ? "selected" : ""}>${d}</option>`).join("")}</select> days)</span></h2>
+      ${table(o.documents_expiring, [["Document", (r) => `${esc(r.external_id)} ${esc(r.version)}<br><span class="muted small">${esc(r.title)}</span>`],
+        ["Source", (r) => esc(r.data_source_id)], ["Valid until", (r) => date(r.valid_until)], ["", (r) => badge(r.state)],
+        ["Days", (r) => esc(r.days_left), "num"], ["Active datasets", (r) => esc(r.active_datasets), "num"],
+        ["", (r) => `<button data-doc="${esc(r.document_id)}">Open</button>`]], "None.")}
+      <p class="muted small">Report generated ${time(o.generated_at)}.</p>`;
+  },
+
+  async runs() {
+    const outcome = localStorage.getItem("ca-admin-outcome") || "";
+    const runs = await rpc("runs", { outcome: outcome || null, max_rows: 100 });
+    return `<div class="row"><label class="field">Outcome
+        <select id="outcome">${["", "staged", "no_changes", "approved", "rejected", "failed"].map((o) =>
+          `<option value="${o}" ${o === outcome ? "selected" : ""}>${o || "all"}</option>`).join("")}</select></label></div>
+      ${table(runs, [["Run", (r) => `<a href="#" data-run="${esc(r.id)}">#${esc(r.id)}</a>`], ["Source", (r) => esc(r.data_source_id)],
+        ["Connector", (r) => `${esc(r.connector)} <span class="muted">${esc(r.connector_version)}</span>`],
+        ["Started", (r) => time(r.started_at)], ["Outcome", (r) => badge(r.outcome)],
+        ["Records", (r) => r.counts ? `${esc(r.counts.records ?? 0)} <span class="muted small">(${["new", "changed", "unmatched", "rejected"]
+            .filter((k) => r.counts[k]).map((k) => `${esc(r.counts[k])} ${k}`).join(", ") || "no changes"})</span>` : "—"],
+        ["Reviewed", (r) => r.reviewed_by ? `${esc(r.reviewed_by)}<br><span class="muted small">${time(r.reviewed_at)}</span>` : "—"],
+        ["Error / note", (r) => esc(r.error || r.review_note || "")]], "No runs.")}`;
+  },
+
+  async run(id) {
+    const [s] = await Promise.all([rpc("run", { run_id: Number(id) }), materialList()]);
+    const r = s.run, c = r.counts || {};
+    const open = ["staged", "no_changes"].includes(r.outcome);
+    const needReview = c.requires_review > 0;
+    return `<p><a href="#" data-tab="runs">← All imports</a></p>
+      <h2>Import #${esc(r.id)} · ${esc(r.data_source_id)} ${badge(r.outcome)}</h2>
+      <dl class="kv">
+        <dt>Connector</dt><dd>${esc(r.connector)} ${esc(r.connector_version)}</dd>
+        <dt>Started</dt><dd>${time(r.started_at)}</dd>
+        <dt>Counts</dt><dd>${Object.entries(c).map(([k, v]) => `${esc(k)} ${esc(v)}`).join(" · ")}</dd>
+        ${r.error ? `<dt>Error</dt><dd class="mono">${esc(r.error)}</dd>` : ""}
+        ${r.reviewed_by ? `<dt>Reviewed</dt><dd>${esc(r.reviewed_by)}, ${time(r.reviewed_at)}${r.review_note ? ": " + esc(r.review_note) : ""}</dd>` : ""}
+      </dl>
+      ${open ? `<div class="card">
+        <h3 style="margin-top:0">Decision</h3>
+        ${needReview ? `<p class="notice">${esc(c.requires_review)} new or changed values were extracted from PDFs or entered by hand.
+          Check each one against its source before approving.</p>` : ""}
+        <div class="row">
+          <label class="field grow">Note (optional for approval, required for rejection) <input id="run-note"></label>
+          ${needReview ? `<label class="row small"><input type="checkbox" id="run-reviewed"> I checked every flagged value against its source</label>` : ""}
+          <button class="primary" id="approve" ${c.new + c.changed > 0 ? "" : "disabled"}>Approve and publish</button>
+          <button class="danger" id="reject">Reject</button>
+        </div></div>` : ""}
+      ${materialOptions()}
+      <h3>Records</h3>
+      ${table(s.records, [["", (x) => badge(x.change) + (x.requires_review ? ` <span class="badge" title="extracted from a PDF or entered by hand">review</span>` : "")],
+        ["Record", (x) => `${esc(x.name)}<br><span class="muted small mono">${esc(x.key)}</span>`],
+        ["Material", (x) => x.material_id ? `${esc(x.material_id)}<br><span class="muted small">${esc(x.match_method)}</span>` :
+            open ? `<input list="material-ids" data-match-input="${esc(x.id)}" placeholder="material id" size="22"> <button data-match="${esc(x.id)}">Match</button>` : "—"],
+        ["Value", (x) => `${esc(x.gwp_value)} kgCO2e/${esc(x.unit)}<br><span class="muted small">${esc(x.value)}</span>`, "num"],
+        ["Detail", (x) => [x.errors && x.errors.length ? `<span class="badge rejected">errors</span> ${esc(x.errors.join("; "))}` : "",
+            x.excluded_reason ? `Excluded: ${esc(x.excluded_reason)}` : "",
+            x.changed_fields ? Object.entries(x.changed_fields).map(([k, v]) => `<b>${esc(k)}</b>: ${esc(JSON.stringify(v.published))} → ${esc(JSON.stringify(v.staged))}`).join("<br>") : "",
+            x.published_coefficient_id ? `<a href="#" data-coef="${esc(x.published_coefficient_id)}" class="mono small">${esc(x.published_coefficient_id)}</a>` : ""]
+            .filter(Boolean).join("<br>")],
+        ["", (x) => open && !x.excluded_reason && x.change !== "rejected" ? `<button data-exclude="${esc(x.id)}">Exclude</button>` : ""]])}`;
+  },
+
+  async queue() {
+    const [q] = await Promise.all([rpc("review_queue"), materialList()]);
+    return `<p class="muted">Records that no mapping matched to a registry material. Match each to an existing material
+      (materials are never created by a review), or exclude it in its import.</p>${materialOptions()}
+      ${table(q, [["Import", (x) => `<a href="#" data-run="${esc(x.run_id)}">#${esc(x.run_id)}</a> ${esc(x.data_source_id)}`],
+        ["Record", (x) => `${esc(x.name)}<br><span class="muted small mono">${esc(x.key)}</span>`], ["Indicator", (x) => esc(x.gwp_indicator)],
+        ["Value", (x) => `${esc(x.value)} kgCO2e/${esc(x.unit)}`, "num"],
+        ["Material", (x) => `<input list="material-ids" data-match-input="${esc(x.record_id)}" placeholder="material id" size="24"> <button data-match="${esc(x.record_id)}">Match</button>`]],
+        "The matching queue is empty.")}`;
+  },
+
+  async datasets(id) {
+    const head = `<div class="row"><label class="field grow">Dataset (coefficient) id
+        <input id="coef-id" value="${esc(id || "")}" class="mono" placeholder="e.g. 0195…"></label><button id="coef-open">Open</button>
+        <label class="field grow">or material id <input id="coef-material" list="material-ids" placeholder="concrete-ready-mix-32mpa"></label>
+        <button id="coef-list">List datasets</button></div>`;
+    await materialList();
+    if (!id) return head + materialOptions();
+    if (id.startsWith("material:")) {
+      const rows = await apiGet(`datasets?material_id=eq.${encodeURIComponent(id.slice(9))}&order=status,data_source_id,coefficient_id` +
+                                `&select=coefficient_id,status,data_source_id,source_identifier,dataset_version,product_name,gwp_value,unit,gwp_indicator,modules,registry_check_result`);
+      return head + materialOptions() + table(rows, [["Id", (r) => `<a href="#" data-coef="${esc(r.coefficient_id)}" class="mono small">${esc(r.coefficient_id)}</a>`],
+        ["Status", (r) => badge(r.status)], ["Source", (r) => `${esc(r.data_source_id)}<br><span class="small muted">${esc(r.source_identifier)} ${esc(r.dataset_version)}</span>`],
+        ["Product", (r) => esc(r.product_name || "—")], ["Value", (r) => `${esc(r.gwp_value)} /${esc(r.unit)}`, "num"],
+        ["Indicator", (r) => esc(r.gwp_indicator)], ["Modules", (r) => esc((r.modules || []).join(","))], ["Check", (r) => badge(r.registry_check_result || "unchecked")]]);
+    }
+    const [d] = await apiGet(`datasets?coefficient_id=eq.${encodeURIComponent(id)}`);
+    if (!d) throw new Error(`No dataset ${id}.`);
+    const hist = await rpc("dataset_history", { coefficient_id: id }, "api_v1");
+    const fields = ["declared_value", "declared_value_unit", "declared_quantity", "declared_unit", "unit",
+                    "normalisation_note", "geography_code", "material_id", "system_boundary", "data_specificity", "characterisation_method",
+                    "source_record_name", "source_url"];
+    return head + materialOptions() + `
+      <h2>${esc(d.material_name)} · ${esc(d.product_name || d.data_source_name)} ${badge(d.status)}</h2>
+      <dl class="kv">
+        <dt>Id</dt><dd class="mono">${esc(d.coefficient_id)}</dd>
+        <dt>Value</dt><dd><b>${esc(d.gwp_value)} ${esc(d.gwp_unit)}</b> · declared ${esc(d.declared_value)} ${esc(d.declared_value_unit)} per ${esc(d.declared_quantity)} ${esc(d.declared_unit)}</dd>
+        <dt>Indicator, modules</dt><dd>${esc(d.gwp_indicator)} · ${esc((d.modules || []).join(", "))} · ${esc(d.system_boundary)}</dd>
+        <dt>Source</dt><dd>${esc(d.data_source_name)} · ${esc(d.source_identifier)} ${esc(d.dataset_version)} · record <span class="mono">${esc(d.source_record_id)}</span>
+          ${d.source_url ? ` · <a href="${esc(d.source_url)}" rel="noopener noreferrer" target="_blank">source</a>` : ""}</dd>
+        <dt>Document</dt><dd><a href="#" data-doc="${esc(d.source_document_id)}">${esc(d.document_title)}</a> · valid ${date(d.valid_from)} to ${date(d.valid_until)}</dd>
+        <dt>Third-party verified (source)</dt><dd>${d.third_party_verified ? "yes" : "no"}</dd>
+        <dt>Registry check</dt><dd>${d.registry_checked_by ? `${badge(d.registry_check_result)} ${esc(d.registry_checked_by)}, ${date(d.registry_checked_on)}` : badge("unchecked")}</dd>
+        ${d.status !== "active" ? `<dt>Status</dt><dd>${badge(d.status)} ${time(d.status_changed_at)}: ${esc(d.status_reason)}
+          ${d.superseded_by ? ` → <a href="#" data-coef="${esc(d.superseded_by)}" class="mono">${esc(d.superseded_by)}</a>` : ""}</dd>` : ""}
+      </dl>
+      ${d.status === "active" ? `
+      <div class="card"><h3 style="margin-top:0">Correct</h3>
+        <p class="muted small">Creates a new dataset with the corrected fields; this one is kept and marked superseded.
+          The source record, document and indicator stay the same; the normalised value is recomputed.</p>
+        <div class="row">${fields.map((f) => `<label class="field">${esc(f)}<input data-fix="${f}" value="${esc(d[f] ?? "")}" size="14"
+            ${f === "material_id" ? `list="material-ids"` : ""}></label>`).join("")}
+          <label class="field">modules (comma-separated)<input data-fix="modules" value="${esc((d.modules || []).join(","))}" size="14"></label></div>
+        <div class="row" style="margin-top:8px"><label class="field grow">Reason (required) <input id="fix-reason"></label>
+          <button class="primary" id="correct">Publish correction</button></div></div>
+      <div class="card"><h3 style="margin-top:0">Withdraw</h3>
+        <div class="row"><label class="field grow">Reason (required) <input id="withdraw-reason"></label>
+          <button class="danger" id="withdraw">Withdraw dataset</button></div></div>` : `
+      <div class="card"><h3 style="margin-top:0">Withdraw</h3>
+        <div class="row"><label class="field grow">Reason (required) <input id="withdraw-reason"></label>
+          <button class="danger" id="withdraw" ${d.status === "withdrawn" ? "disabled" : ""}>Withdraw dataset</button></div></div>`}
+      <div class="card"><h3 style="margin-top:0">Record the registry check</h3>
+        <p class="muted small">Confirms the record matches its source (value, unit, modules, indicator, document). Not the source's own verification.
+          A correction is checked by a maintainer other than the one who made it.</p>
+        <div class="row"><label class="field grow">Checked against (file, page, table) <input id="verify-against"></label>
+          <label class="field grow">Notes <input id="verify-notes"></label><button id="verify">Record check</button></div></div>
+      <h3>History</h3>
+      ${table(hist, [["When", (h) => time(h.occurred_at)], ["What", (h) => `${badge(h.action)} <span class="muted small">${esc(h.entity_type)}</span>`],
+        ["Who", (h) => esc(h.actor)], ["Why", (h) => esc(h.reason || "")],
+        ["Related", (h) => h.related_id ? `<a href="#" data-coef="${esc(h.related_id)}" class="mono small">${esc(h.related_id)}</a>` : (h.run_id ? `<a href="#" data-run="${esc(h.run_id)}">run #${esc(h.run_id)}</a>` : "")]])}`;
+  },
+
+  async documents(id) {
+    const head = `<div class="row"><label class="field grow">Document id <input id="doc-id" value="${esc(id || "")}" class="mono"></label>
+      <button id="doc-open">Open</button></div>`;
+    if (!id) return head + `<p class="muted">Open a document from the overview, a dataset, or by id.</p>`;
+    const rows = await apiGet(`datasets?source_document_id=eq.${encodeURIComponent(id)}&order=coefficient_id` +
+      `&select=coefficient_id,status,material_id,product_name,gwp_value,unit,gwp_indicator,source_record_id,document_title,source_identifier,dataset_version,standard,pcr,publication_date,valid_from,valid_until,third_party_verified,source_url`);
+    if (!rows.length) throw new Error(`No datasets for document ${id}.`);
+    const d = rows[0];
+    const fields = [["title", d.document_title], ["standard", d.standard], ["pcr", d.pcr], ["publication_date", d.publication_date],
+                    ["valid_from", d.valid_from], ["valid_until", d.valid_until], ["url", null], ["third_party_verified", d.third_party_verified]];
+    const active = rows.filter((r) => r.status === "active").length;
+    return head + `<h2>${esc(d.source_identifier)} ${esc(d.dataset_version)}</h2><p>${esc(d.document_title)}</p>
+      <div class="card"><h3 style="margin-top:0">Correct metadata</h3>
+        <p class="muted small">Only fields you fill in or change are sent; old and new values are logged. Leave URL blank to keep it.</p>
+        <div class="row">${fields.map(([f, v]) => `<label class="field">${esc(f)}<input data-docfix="${f}" data-orig="${esc(v ?? "")}" value="${esc(v ?? "")}" size="16"></label>`).join("")}</div>
+        <div class="row" style="margin-top:8px"><label class="field grow">Reason (required) <input id="docfix-reason"></label>
+          <button class="primary" id="docfix">Save metadata</button></div></div>
+      <div class="card"><h3 style="margin-top:0">Withdraw document</h3>
+        <p class="muted small">Withdraws its ${active} active datasets (for example, a document withdrawn by its publisher). The records are kept.</p>
+        <div class="row"><label class="field grow">Reason (required) <input id="docw-reason"></label>
+          <button class="danger" id="docw" ${active ? "" : "disabled"}>Withdraw ${active} datasets</button></div></div>
+      <h3>Datasets</h3>
+      ${table(rows, [["Id", (r) => `<a href="#" data-coef="${esc(r.coefficient_id)}" class="mono small">${esc(r.coefficient_id)}</a>`], ["Status", (r) => badge(r.status)],
+        ["Record", (r) => esc(r.source_record_id)], ["Material", (r) => esc(r.material_id)], ["Product", (r) => esc(r.product_name || "—")],
+        ["Value", (r) => `${esc(r.gwp_value)} /${esc(r.unit)}`, "num"], ["Indicator", (r) => esc(r.gwp_indicator)]])}`;
+  },
+
+  async quality() {
+    const check = localStorage.getItem("ca-admin-check") || "";
+    const rows = await rpc("quality_issues", { check_name: check || null });
+    const checks = ["", "missing_url", "missing_publication_date", "missing_validity", "missing_standard", "missing_pcr",
+                    "expired_active", "outlier", "unverified"];
+    return `<div class="row"><label class="field">Check <select id="check">${checks.map((c) =>
+        `<option value="${c}" ${c === check ? "selected" : ""}>${c || "all"}</option>`).join("")}</select></label></div>
+      <p class="muted small">Outliers: an active value more than 3× above or below the median of at least 3 active datasets for the same
+        material, unit, indicator and modules. Unverified: no registry check recorded.</p>
+      ${table(rows, [["Check", (r) => badge(r.check_name)],
+        ["Record", (r) => r.entity_type === "document" ? `<a href="#" data-doc="${esc(r.entity_id)}" class="mono small">${esc(r.entity_id)}</a>`
+                                                        : `<a href="#" data-coef="${esc(r.entity_id)}" class="mono small">${esc(r.entity_id)}</a>`],
+        ["Material", (r) => esc(r.material_id || "")], ["Detail", (r) => esc(r.detail)]], "No issues.")}`;
+  },
+
+  async classification() {
+    await materialList();
+    const rows = await apiGet("material_classifications?order=material_id,scheme,code");
+    return materialOptions() + `<p class="muted small">Codes of Uniclass, NATSPEC and IFC for registry materials, with the scheme version,
+      returned in <code>classifications</code> on <code>/materials</code>.</p>
+      <div class="card"><div class="row">
+        <label class="field">Material <input id="cl-material" list="material-ids" size="26"></label>
+        <label class="field">Scheme <select id="cl-scheme"><option>Uniclass</option><option>NATSPEC</option><option>IFC</option></select></label>
+        <label class="field">Scheme version <input id="cl-version" placeholder="Uniclass 2015 Pr v1.30" size="20"></label>
+        <label class="field">Code <input id="cl-code" placeholder="Pr_20_93_52_15" size="16"></label>
+        <label class="field grow">Title <input id="cl-title"></label>
+        <label class="field grow">Reason / source <input id="cl-reason"></label>
+        <button class="primary" id="cl-add">Save code</button></div></div>
+      ${table(rows, [["Material", (r) => `${esc(r.material_id)}<br><span class="muted small">${esc(r.material_name)}</span>`],
+        ["Scheme", (r) => esc(r.scheme)], ["Version", (r) => esc(r.scheme_version)], ["Code", (r) => `<span class="mono">${esc(r.code)}</span>`],
+        ["Title", (r) => esc(r.title || "")],
+        ["", (r) => `<button data-cl-remove='${esc(JSON.stringify([r.material_id, r.scheme, r.code]))}'>Remove</button>`]], "No codes yet.")}`;
+  },
+
+  async history() {
+    const rows = await rpc("recent_changes", { max_rows: 200 });
+    return table(rows, [["When", (h) => time(h.occurred_at)], ["Who", (h) => esc(h.actor)],
+      ["What", (h) => `${badge(h.action)} <span class="muted small">${esc(h.entity_type)}</span>`],
+      ["Record", (h) => h.entity_type === "coefficient" ? `<a href="#" data-coef="${esc(h.entity_id)}" class="mono small">${esc(h.entity_id)}</a>`
+                      : h.entity_type === "document" ? `<a href="#" data-doc="${esc(h.entity_id)}" class="mono small">${esc(h.entity_id)}</a>`
+                      : h.entity_type === "run" ? `<a href="#" data-run="${esc(h.entity_id)}">run #${esc(h.entity_id)}</a>`
+                      : `<span class="mono small">${esc(h.entity_id)}</span>`],
+      ["Why", (h) => esc(h.reason || "")], ["Details", (h) => Object.keys(h.details || {}).length ? json(h.details) : ""]]);
+  },
+};
+
+// ---------------------------------------------------------------- actions
+function bind(tab, arg) {
+  const v = $("view");
+  v.querySelectorAll("[data-run]").forEach((a) => a.onclick = (e) => { e.preventDefault(); show("run", a.dataset.run); });
+  v.querySelectorAll("[data-coef]").forEach((a) => a.onclick = (e) => { e.preventDefault(); show("datasets", a.dataset.coef); });
+  v.querySelectorAll("[data-doc]").forEach((a) => a.onclick = (e) => { e.preventDefault(); show("documents", a.dataset.doc); });
+  v.querySelectorAll("[data-tab]").forEach((a) => a.onclick = (e) => { e.preventDefault(); show(a.dataset.tab); });
+  v.querySelectorAll("[data-match]").forEach((b) => b.onclick = () => {
+    const material = v.querySelector(`[data-match-input="${b.dataset.match}"]`).value.trim();
+    if (!material) return flash("error", "Choose a material id.");
+    act(`Record matched to ${material}.`, () => rpc("match_record", { record_id: Number(b.dataset.match), material_id: material }));
+  });
+  v.querySelectorAll("[data-exclude]").forEach((b) => b.onclick = () => {
+    const reason = ask("Why is this record left out of the publication?");
+    if (reason) act("Record excluded.", () => rpc("exclude_record", { record_id: Number(b.dataset.exclude), reason }));
+  });
+  const on = (id, fn) => { const el = $(id); if (el) el.addEventListener(el.tagName === "SELECT" ? "change" : "click", fn); };
+
+  on("days", (e) => { localStorage.setItem("ca-admin-days", e.target.value); show("overview"); });
+  on("outcome", (e) => { localStorage.setItem("ca-admin-outcome", e.target.value); show("runs"); });
+  on("check", (e) => { localStorage.setItem("ca-admin-check", e.target.value); show("quality"); });
+
+  on("approve", () => {
+    const note = $("run-note").value.trim() || null;
+    const reviewed = $("run-reviewed") ? $("run-reviewed").checked : false;
+    if (confirm(`Publish import #${arg}? New and changed records go live; changed values supersede the published ones.`))
+      act(`Import #${arg} approved and published.`, () => rpc("approve_run", { run_id: Number(arg), note, values_reviewed: reviewed }));
+  });
+  on("reject", () => {
+    const reason = $("run-note").value.trim();
+    if (!reason) return flash("error", "Give the reason for rejecting the import in the note.");
+    if (confirm(`Reject import #${arg}? Nothing is published.`)) act(`Import #${arg} rejected.`, () => rpc("reject_run", { run_id: Number(arg), reason }));
+  });
+
+  on("coef-open", () => show("datasets", $("coef-id").value.trim() || null));
+  on("coef-list", () => { const m = $("coef-material").value.trim(); if (m) show("datasets", "material:" + m); });
+  on("correct", async () => {
+    const reason = $("fix-reason").value.trim();
+    if (!reason) return flash("error", "Give the reason for the correction.");
+    const [d] = await apiGet(`datasets?coefficient_id=eq.${encodeURIComponent(arg)}`);
+    const changes = {};
+    v.querySelectorAll("[data-fix]").forEach((i) => {
+      const f = i.dataset.fix, val = i.value.trim();
+      if (f === "modules") {
+        const mods = val.split(",").map((s) => s.trim()).filter(Boolean);
+        if (mods.join(",") !== (d.modules || []).join(",")) changes.modules = mods;
+      } else if (val !== String(d[f] ?? "")) {
+        changes[f] = val === "" ? null : ["declared_value", "declared_quantity", "normalisation_factor"].includes(f) ? Number(val) : val;
+      }
+    });
+    if (!Object.keys(changes).length) return flash("error", "Nothing changed.");
+    if (!confirm(`Publish a correction of ${arg}?\n\n${JSON.stringify(changes, null, 1)}\n\nThe current dataset is kept and marked superseded.`)) return;
+    const r = await act("Correction published.", () => rpc("correct_dataset", { coefficient_id: arg, changes, reason }));
+    if (r && r.new_coefficient_id) show("datasets", r.new_coefficient_id);
+  });
+  on("withdraw", () => {
+    const reason = $("withdraw-reason").value.trim();
+    if (!reason) return flash("error", "Give the reason for the withdrawal.");
+    if (confirm(`Withdraw ${arg}? It stays retrievable by id, marked withdrawn, and is no longer selected.`))
+      act("Dataset withdrawn.", () => rpc("withdraw_dataset", { coefficient_id: arg, reason }));
+  });
+  on("verify", () => {
+    const against = $("verify-against").value.trim();
+    if (!against) return flash("error", "Say what the record was checked against.");
+    act("Registry check recorded.", () => rpc("verify_dataset", { coefficient_id: arg, checked_against: against, notes: $("verify-notes").value.trim() || null }));
+  });
+
+  on("doc-open", () => show("documents", $("doc-id").value.trim() || null));
+  on("docfix", () => {
+    const reason = $("docfix-reason").value.trim();
+    if (!reason) return flash("error", "Give the reason for the change.");
+    const changes = {};
+    v.querySelectorAll("[data-docfix]").forEach((i) => {
+      const f = i.dataset.docfix, val = i.value.trim();
+      if (val === i.dataset.orig || (f === "url" && val === "")) return;
+      changes[f] = val === "" ? null : f === "third_party_verified" ? ["true", "yes", "1"].includes(val.toLowerCase()) : val;
+    });
+    if (!Object.keys(changes).length) return flash("error", "Nothing changed.");
+    act("Document metadata saved.", () => rpc("update_document", { document_id: arg, changes, reason }));
+  });
+  on("docw", () => {
+    const reason = $("docw-reason").value.trim();
+    if (!reason) return flash("error", "Give the reason for the withdrawal.");
+    if (confirm(`Withdraw every active dataset of document ${arg}?`))
+      act("Document withdrawn.", () => rpc("withdraw_document", { document_id: arg, reason }));
+  });
+
+  on("cl-add", () => {
+    const args = { material_id: $("cl-material").value.trim(), scheme: $("cl-scheme").value, scheme_version: $("cl-version").value.trim(),
+                   code: $("cl-code").value.trim(), title: $("cl-title").value.trim() || null, reason: $("cl-reason").value.trim() || null };
+    if (!args.material_id || !args.scheme_version || !args.code) return flash("error", "Material, scheme version and code are required.");
+    act(`Code ${args.code} saved.`, () => rpc("set_classification", args));
+  });
+  v.querySelectorAll("[data-cl-remove]").forEach((b) => b.onclick = () => {
+    const [material_id, scheme, code] = JSON.parse(b.dataset.clRemove);
+    const reason = ask(`Why remove ${scheme} ${code} from ${material_id}?`);
+    if (reason) act(`Code ${code} removed.`, () => rpc("remove_classification", { material_id, scheme, code, reason }));
+  });
+}
+
+// ---------------------------------------------------------------- shell
+async function render() {
+  $("cfg-url").value = cfg.url; $("cfg-key").value = cfg.key;
+  const signedIn = !!session && cfg.url && cfg.key;
+  $("connect").hidden = signedIn; $("console").hidden = !signedIn; $("signout").hidden = !signedIn;
+  $("who").textContent = "";
+  if (!signedIn) return;
+  try {
+    const me = await rpc("whoami");
+    if (!me.is_maintainer) {
+      $("console").hidden = true;
+      flash("error", `${me.email || "This account"} is not on the maintainer list. Ask the project owner to add you (docs/administration.md).`);
+      $("who").textContent = me.email || ""; return;
+    }
+    $("who").textContent = `${me.name} · ${me.email}`;
+    const o = await rpc("overview", { days: Number(localStorage.getItem("ca-admin-days") || 90) });
+    const n = { runs: o.pending_reviews.length, overview: o.failed_runs.length };
+    $("tabs").innerHTML = TABS.map(([id, label]) => `<button role="tab" data-tab="${id}">${esc(label)}${n[id] ? `<span class="count">${n[id]}</span>` : ""}</button>`).join("");
+    $("tabs").querySelectorAll("button").forEach((b) => b.onclick = () => show(b.dataset.tab));
+    show(current.tab, current.arg);
+  } catch (e) { flash("error", e.message); }
+}
+
+// A service-role key bypasses every access rule: refuse it outright.
+function isSecretKey(key) {
+  if (/^sb_secret_/.test(key)) return true;
+  const parts = key.split(".");
+  if (parts.length !== 3) return false;
+  try { return JSON.parse(atob(parts[1].replace(/-/g, "+").replace(/_/g, "/"))).role === "service_role"; }
+  catch { return false; }
+}
+$("cfg-save").onclick = () => {
+  const url = $("cfg-url").value.trim(), key = $("cfg-key").value.trim();
+  if (!/^https?:\/\/[^/]+/.test(url)) return flash("error", "Enter the project URL, e.g. https://abcdefgh.supabase.co");
+  if (isSecretKey(key)) {
+    $("cfg-key").value = ""; return flash("error", "That is a service-role (secret) key. Never use it in a browser: enter the anon (publishable) key.");
+  }
+  localStorage.setItem("ca-admin-url", url.replace(/\/+$/, "")); localStorage.setItem("ca-admin-key", key);
+  flash("ok", "Saved.");
+};
+$("send-link").onclick = async () => {
+  const email = $("email").value.trim();
+  if (!cfg.url || !cfg.key) return flash("error", "Save the project URL and anon key first.");
+  if (!email) return flash("error", "Enter your email.");
+  try {
+    const redirect = location.origin + location.pathname;
+    await auth(`otp?redirect_to=${encodeURIComponent(redirect)}`, { email, create_user: false });
+    flash("ok", `If ${email} is a registered maintainer, a sign-in link is on its way. Open it in this browser.`);
+  } catch (e) { flash("error", `Could not send the link: ${e.message}`); }
+};
+$("signout").onclick = async () => {
+  try { if (session) await auth("logout", {}, session.access_token); } catch { /* the session is dropped either way */ }
+  saveSession(null); flash("ok", "Signed out."); render();
+};
+render();
+</script>
+</body>
+</html>

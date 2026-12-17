@@ -33,6 +33,8 @@ Embodied carbon data for Australian construction is spread across EPD libraries,
 
 ```
 carbon_aggregator/
+├── admin/
+│   └── index.html             Maintainer console (static page; Supabase Auth sign-in)
 ├── demo/
 │   └── index.html             Interactive demo (GitHub Pages; PostgreSQL via PGlite)
 ├── docs/
@@ -42,6 +44,7 @@ carbon_aggregator/
 │   ├── api.md                 REST API reference, curl and JavaScript examples
 │   ├── production.md          How the production database is built (real data only)
 │   ├── ingestion.md           Importing data: connectors, review and approval
+│   ├── administration.md      Maintainers, corrections, history, monitoring and alerts
 │   ├── licensing/
 │   │   └── source-register.md   Terms and classification of every data source
 │   └── prompts/               Implementation briefs for roadmap stages 3-7
@@ -233,7 +236,7 @@ These are the main ones. The full list is in [docs/data-model.md §9](docs/data-
 
 - **Source terms travel with the data.** EPD, PCF, NABERS and AusLCI publishers set their own terms. The registry records them and returns them with every value; a connecting tool must follow them in its own use.
 - **Indicators are not interchangeable.** EN 15804+A1 `GWP`, EN 15804+A2 `GWP-total` and ISO 14067 / LCI `GWP-GHG` treat biogenic carbon differently. The registry labels each value and does not convert between them.
-- **The taxonomy is a starting point.** The material classification is a seed list. Mappings to Uniclass, NATSPEC and IFC are planned.
+- **The taxonomy is a starting point.** The material classification is a seed list. Uniclass, NATSPEC and IFC codes can be recorded per material (with the scheme version) and are returned by the API, but none are entered yet.
 
 ## Roadmap
 
@@ -243,9 +246,9 @@ These are the main ones. The full list is in [docs/data-model.md §9](docs/data-
 - [x] **4. API.** A stable, versioned API for calculators and BIM tools: search materials, list all of a material's datasets and product options, and get the selected coefficient ([docs/api.md](docs/api.md)).
 - [x] **5. Licensing and first real data.** Review and classification of each source ([register](docs/licensing/source-register.md)), publication rules enforced in the database and API, and a first real dataset: 46 NABERS national emission factors, 47 AusLCI construction processes, 15 EPDs from EPD Australasia and 10 Rebuilt PCFs (229 coefficients), each checked twice against the source ([real_data/](real_data/README.md)).
 - [x] **6. Ingestion.** Python connectors (NABERS, AusLCI, EPD PDFs, Rebuilt PCFs, custom fallback) that write to a private staging area with validation, change detection and an approval step that publishes a run in one transaction; new document versions supersede old ones, never deleting them ([docs/ingestion.md](docs/ingestion.md)).
-- [ ] **7. Administration and maintenance.** Maintainer sign-in, a simple review page, corrections that never overwrite history, scheduled imports with monitoring and expiry alerts, data-quality reports, and mappings to Uniclass, NATSPEC and IFC.
+- [x] **7. Administration and maintenance.** Maintainer sign-in (Supabase Auth, no public sign-up) and a static maintainer console. Every change goes through logged database functions; corrections supersede and never overwrite; a public change history per dataset; weekly scheduled imports with a monitoring report and GitHub issue alerts; data-quality checks; and Uniclass, NATSPEC and IFC codes per material ([docs/administration.md](docs/administration.md)).
 
-The implementation brief for each remaining stage is in [docs/prompts/](docs/prompts/).
+The implementation brief for each stage is in [docs/prompts/](docs/prompts/).
 
 ## Development
 

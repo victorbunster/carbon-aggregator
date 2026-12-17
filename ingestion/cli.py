@@ -7,6 +7,8 @@
     match <record> <material> --by NAME            resolve a queued record
     approve <run> --by NAME [--note T] [--reviewed]   publish a staged run (one transaction)
     reject <run> --by NAME [--note T]              close a run without publishing
+    exclude <record> --by NAME --reason T          leave a staged record out of its run
+    monitor [--days N] [--fail-on-alert]           the monitoring report (Markdown, or --json)
 
 The database connection comes from DATABASE_URL or the PG* variables.
 """
@@ -15,7 +17,7 @@ import json
 import logging
 import sys
 
-from . import VERSION, db, pipeline
+from . import VERSION, db, monitor, pipeline
 from .connectors import CONNECTORS
 
 
@@ -27,8 +29,8 @@ def _print_summary(summary, verbose=False):
         print(f"  reviewed by {run['reviewed_by']} at {run['reviewed_at']}" + (f": {run['review_note']}" if run.get("review_note") else ""))
     if run.get("error"):
         print(f"  error: {run['error']}")
-    order = ["files", "files_unchanged", "records", "new", "changed", "unchanged", "unmatched", "rejected", "ignored",
-             "requires_review", "published", "superseded", "documents_added"]
+    order = ["files", "files_unchanged", "records", "new", "changed", "unchanged", "unmatched", "rejected", "excluded",
+             "retired", "ignored", "requires_review", "published", "corrected", "superseded", "documents_added"]
     print("  " + ", ".join(f"{k.replace('_', ' ')} {counts[k]}" for k in order if k in counts))
     for r in summary["records"]:
         if r["change"] == "unchanged" and not verbose:
@@ -39,6 +41,8 @@ def _print_summary(summary, verbose=False):
             print(f"       {r['name']}  [{r['extraction_method']}]")
         for e in r["errors"] or []:
             print(f"       error: {e}")
+        if r.get("excluded_reason"):
+            print(f"       excluded: {r['excluded_reason']}")
         for field, v in (r["changed_fields"] or {}).items():
             print(f"       {field}: {v['published']} -> {v['staged']}")
 
@@ -81,6 +85,13 @@ def main(argv=None):
     reject.add_argument("run", type=int)
     reject.add_argument("--by", required=True)
     reject.add_argument("--note")
+    exclude = sub.add_parser("exclude", help="leave a staged record out of its run, with a reason")
+    exclude.add_argument("record", type=int)
+    exclude.add_argument("--by", required=True)
+    exclude.add_argument("--reason", required=True)
+    mon = sub.add_parser("monitor", help="the monitoring report: failed imports, reviews, expiring documents, quality")
+    mon.add_argument("--days", type=int, default=90, help="expiry window in days (default 90)")
+    mon.add_argument("--fail-on-alert", action="store_true", help="exit with status 3 when something needs attention")
 
     args = parser.parse_args(argv)
     logging.basicConfig(level=logging.DEBUG if args.verbose else logging.INFO, format="%(levelname)s %(message)s")
@@ -126,6 +137,15 @@ def main(argv=None):
             result = db.query(f"SELECT ingestion.approve({args.run}, {db.text(args.by)}, {db.text(args.note)}, {str(args.reviewed).lower()})")
         elif args.command == "reject":
             result = db.query(f"SELECT ingestion.reject({args.run}, {db.text(args.by)}, {db.text(args.note)})")
+        elif args.command == "exclude":
+            result = db.query(f"SELECT ingestion.exclude_record({args.record}, {db.text(args.by)}, {db.text(args.reason)})")
+        elif args.command == "monitor":
+            result = monitor.report(args.days)
+            if args.json:
+                print(json.dumps(result, indent=2, ensure_ascii=False))
+            else:
+                print(monitor.markdown(result), end="")
+            return 3 if args.fail_on_alert and monitor.alerts(result) else 0
     except (db.DatabaseError, ValueError, FileNotFoundError, PermissionError, OSError) as err:
         print(f"error: {err}", file=sys.stderr)
         return 2

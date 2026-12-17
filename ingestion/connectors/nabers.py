@@ -1,7 +1,11 @@
 """NABERS National Material Emission Factors database (official spreadsheet download).
 
+    python -m ingestion run nabers --latest
     python -m ingestion run nabers --url "<official .xlsx URL from the publication page>"
     python -m ingestion run nabers --file "National material emission factors database - v2026.3.xlsx"
+
+--latest reads the official publication page and downloads the newest
+release it links to (the highest version in the spreadsheet's file name).
 
 Imports column H, "Default (uncertainty adjusted)", the factor the file
 recommends, as GWP-GHG for modules A1-A3. Each category ("<material type>:
@@ -9,7 +13,12 @@ recommends, as GWP-GHG for modules A1-A3. Each category ("<material type>:
 named under "ignore" are skipped, and any other unknown category is staged
 without a material for review.
 """
+import html
+import re
+import urllib.parse
+
 from ..records import Ignored, Record, UNIT_ALIASES, coefficient, number, uuid7
+from ..retrieve import from_url
 from ..sources import excel_date, read_xlsx, rows_of
 from .base import Connector, load_mapping
 
@@ -80,6 +89,36 @@ class Nabers(Connector):
     def add_arguments(self, parser):
         super().add_arguments(parser)
         parser.add_argument("--source-url", help="the official download URL of a --file (default: the publication page)")
+        parser.add_argument("--latest", action="store_true",
+                            help="download the newest release linked from the official publication page")
+
+    def options(self, args):
+        return {**super().options(args), **({"latest": True} if getattr(args, "latest", False) else {})}
+
+    def retrieve(self, args):
+        if getattr(args, "latest", False):
+            page = from_url(PUBLICATION_PAGE)
+            args.url = list(args.url) + [latest_release_link(page.data.decode("utf-8", "replace"), PUBLICATION_PAGE)]
+        return super().retrieve(args)
+
+
+XLSX_LINK = re.compile(r"""href\s*=\s*["']([^"']+\.xlsx)["']""", re.IGNORECASE)
+VERSION_IN_NAME = re.compile(r"v\s*(\d{4})\.(\d+)", re.IGNORECASE)
+
+
+def latest_release_link(page_html, base_url):
+    """The newest 'National material emission factors database' spreadsheet linked from the page."""
+    found = []
+    for href in XLSX_LINK.findall(page_html):
+        url = urllib.parse.urljoin(base_url, html.unescape(href))
+        name = urllib.parse.unquote(urllib.parse.urlparse(url).path.rsplit("/", 1)[-1])
+        if "emission factors" not in name.lower():
+            continue
+        version = VERSION_IN_NAME.search(name)
+        found.append(((int(version.group(1)), int(version.group(2))) if version else (0, 0), url))
+    if not found:
+        raise ValueError(f"no emission factors spreadsheet is linked from {base_url}: the page has changed")
+    return max(found)[1]
 
 
 def _num(text):

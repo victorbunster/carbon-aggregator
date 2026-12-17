@@ -84,6 +84,9 @@ jobs:
       - name: Publication rule tests (withheld values, attribution)
         run: psql -v ON_ERROR_STOP=1 -q -f tests/publication_tests.sql
 
+      - name: Administration tests (maintainers, corrections, history, monitoring, quality)
+        run: psql -v ON_ERROR_STOP=1 -q -f tests/admin_tests.sql
+
       - name: Example queries run
         run: psql -v ON_ERROR_STOP=1 -q -o /dev/null -f supabase/examples/queries.sql
 
@@ -139,6 +142,9 @@ jobs:
       - name: Publication rule tests (withheld values, attribution)
         run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -q -f tests/publication_tests.sql
 
+      - name: Administration tests (including the anon and authenticated API roles)
+        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -q -f tests/admin_tests.sql
+
       - name: REST API tests (HTTP, with the public key only)
         run: |
           supabase status -o env > "$RUNNER_TEMP/supabase.env"
@@ -146,6 +152,14 @@ jobs:
           export SUPABASE_URL="$API_URL"
           export SUPABASE_ANON_KEY="${ANON_KEY:-$PUBLISHABLE_KEY}"
           python tests/api_tests.py
+
+      - name: Maintainer API tests (HTTP, Supabase Auth sessions; changes data)
+        run: |
+          set -a; . "$RUNNER_TEMP/supabase.env"; set +a
+          export SUPABASE_URL="$API_URL"
+          export SUPABASE_ANON_KEY="${ANON_KEY:-$PUBLISHABLE_KEY}"
+          export SUPABASE_SERVICE_KEY="${SERVICE_ROLE_KEY:-$SECRET_KEY}"
+          python tests/admin_api_tests.py
 
       - name: Rebuild from the repository (db reset) and retest
         run: |

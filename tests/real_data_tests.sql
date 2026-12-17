@@ -148,6 +148,25 @@ PERFORM pg_temp.expect_eq('PCF: the Rebuilt attribution and product page are ret
           || (pg_temp.factor('timber-lvl', 'GWP-fossil') -> 'selected' ->> 'source_url')$q$,
   'Source: Rebuilt (rebuilt.eco), verified Product Carbon Footprint / https://rebuilt.eco/product/0741e9e9-e109-48ca-a50f-6dcf0a58f805');
 
+-- ---------------------------------------------------------------------------
+-- Registry check and change history (stage 7)
+-- ---------------------------------------------------------------------------
+PERFORM pg_temp.expect_eq('every record carries its registry check (transcribed, checked, result match)',
+  $q$SELECT count(*) || ' ' || count(checked_by) || ' ' || string_agg(DISTINCT result, ',')
+     FROM coefficient_verification$q$, '229 229 match');
+PERFORM pg_temp.expect_eq('API: the registry check is shown with each dataset',
+  $q$SELECT count(*) FROM api_v1.datasets WHERE registry_check_result = 'match' AND registry_checked_on IS NOT NULL$q$, '229');
+PERFORM pg_temp.expect_eq('history: every record and document was imported from the curated dataset, with a reason',
+  $q$SELECT entity_type || ':' || count(*) FROM admin.change_log
+     WHERE actor = 'real dataset (real_data/registry.json)' AND action = 'imported' AND reason IS NOT NULL
+     GROUP BY entity_type ORDER BY entity_type$q$, 'coefficient:229');
+PERFORM pg_temp.expect_eq('history: documents too',
+  $q$SELECT count(*) FROM admin.change_log WHERE entity_type = 'document' AND actor = 'real dataset (real_data/registry.json)'$q$, '28');
+PERFORM pg_temp.expect_eq('history: the load leaves no context behind',
+  $q$SELECT coalesce(admin.context('actor'), 'none')$q$, 'none');
+PERFORM pg_temp.expect_eq('quality: no record without a registry check',
+  $q$SELECT count(*) FROM admin.quality_issues WHERE check_name = 'unverified'$q$, '0');
+
 END
 $tests$;
 

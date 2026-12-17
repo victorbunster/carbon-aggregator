@@ -20,6 +20,10 @@ BEGIN
 END
 $$;
 
+-- Recorded in the change history as one import of the curated dataset.
+DO $$ BEGIN PERFORM admin.set_context('real dataset (real_data/registry.json)', 'imported',
+    'Curated real dataset, checked twice against the sources (real_data/README.md)', p_local => false); END $$;
+
 CREATE TEMP TABLE real_registry (doc jsonb NOT NULL);
 
 INSERT INTO real_registry (doc) VALUES ($json$
@@ -12083,4 +12087,10 @@ FROM real_registry,
      jsonb_array_elements(doc -> 'carbon_coefficient') AS c,
      jsonb_array_elements_text(c -> 'modules') AS m;
 
+-- The registry's own check of each record (two passes, see real_data/README.md).
+INSERT INTO coefficient_verification (coefficient_id, transcribed_by, transcribed_on, checked_by, checked_on, checked_against, result, notes)
+SELECT coefficient_id, transcribed_by, transcribed_on, checked_by, checked_on, checked_against, result, notes
+FROM jsonb_populate_recordset(NULL::coefficient_verification, (SELECT doc -> 'verification' FROM real_registry));
+
 DROP TABLE real_registry;
+DO $$ BEGIN PERFORM admin.clear_context(false); END $$;

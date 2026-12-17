@@ -5,10 +5,13 @@
 project_id = "carbon-aggregator"
 
 [api]
-# Only the versioned API schema is published through the REST API. The tables
-# in public are not exposed (see migrations/*_create_api_v1.sql, docs/api.md).
-# On a hosted project, set the same in Project Settings > Data API.
-schemas = ["api_v1"]
+# Only the versioned API schema and the maintainer API are published through
+# the REST API. The tables in public are not exposed (see
+# migrations/*_create_api_v1.sql, docs/api.md). admin_v1 is reachable only by
+# signed-in maintainers (migrations/*_add_admin_workflow.sql,
+# docs/administration.md). On a hosted project, set the same in Project
+# Settings > Data API > Exposed schemas.
+schemas = ["api_v1", "admin_v1"]
 # Maximum rows returned per request: the default and maximum page size.
 max_rows = 1000
 
@@ -20,3 +23,15 @@ major_version = 17
 # Loaded after the migrations by `supabase start` and `supabase db reset`.
 enabled = true
 sql_paths = ["./seed.sql"]
+
+[auth]
+# Maintainers only: no public sign-up. Maintainers are invited (dashboard or
+# admin API) and sign in with a magic link. On a hosted project, turn off
+# "Allow new users to sign up" in Authentication > Sign In / Providers.
+enable_signup = false
+# The admin page (admin/index.html) is where the magic link returns.
+site_url = "http://127.0.0.1:8000/admin/"
+additional_redirect_urls = ["https://victorbunster.github.io/carbon-aggregator/admin/"]
+
+[auth.email]
+enable_signup = false
